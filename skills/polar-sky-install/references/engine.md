@@ -49,7 +49,7 @@ Tell the person, plainly:
 - Flux adds cluster-wide custom resource definitions, cluster roles and cluster role bindings. Its helm-controller is bound to `cluster-admin` to manage the Polar Sky release. `watchAllNamespaces=false` limits what it watches, not what it may do.
 - The `latest` channel installs new eligible Polar Sky releases by itself, and can move to a new minor version.
 - The rendered files are in the install folder if their security team wants to review them.
-- Only when `POLAR_SKY_INFERENCE_MODEL_REPLICAS` is set and not 3: the engine runs that many copies of the inference model, and the install first writes the count into the `polar-sky-customer-config` ConfigMap, so Flux keeps it.
+- Only when `POLAR_SKY_INFERENCE_MODEL_REPLICAS` is set and not 3: the engine runs that many replicas of the inference model, and the install first writes the count into the `polar-sky-customer-config` ConfigMap, so Flux keeps it.
 
 This is the stage's plan. Ask: "Does this look right? Any changes, or shall I go ahead?" That one yes covers the namespace, the secrets, Flux, the customer ConfigMap and the Polar Sky chart below. Then run them in order, showing each command, and report each result in one line.
 
@@ -119,9 +119,9 @@ Each command prints only `secret/<name> created`. Never print a secret to check 
 helm upgrade --install flux2 fluxcd-community/flux2 --version 2.17.2 --namespace="${POLAR_SKY_NAMESPACE}" --set installCRDs=true --set watchAllNamespaces=false --set helmController.create=true --set sourceController.create=true --set kustomizeController.create=false --set notificationController.create=false --set imageAutomationController.create=false --set imageReflectionController.create=false ${HELM_WAIT:---wait} --timeout 120s
 ```
 
-## Fewer inference model copies
+## Fewer inference model replicas
 
-The engine runs 3 copies of the inference model. Only when the person asked for fewer ([Fewer copies of the inference model](cluster.md#fewer-copies-of-the-inference-model)), `values.env` has `POLAR_SKY_INFERENCE_MODEL_REPLICAS`. Never ask about the count here. Flux keeps the count only when it is in the ConfigMap `polar-sky-customer-config`, as `vllm.inferenceModelReplicas` in its `values.yaml`: a `--set` alone is undone by Flux's next update. So it goes there before the chart install. Run this section on every engine install, also with the default count: a ConfigMap from an earlier install may hold another count. The ConfigMap may already hold other settings of the person's, even the engine's API key (`vllm.apiKey`), so never print what it holds: show only the names of its top-level settings and the count line.
+The engine runs 3 replicas of the inference model. Only when the person asked for fewer ([Fewer replicas of the inference model](cluster.md#fewer-replicas-of-the-inference-model)), `values.env` has `POLAR_SKY_INFERENCE_MODEL_REPLICAS`. Never ask about the count here. Flux keeps the count only when it is in the ConfigMap `polar-sky-customer-config`, as `vllm.inferenceModelReplicas` in its `values.yaml`: a `--set` alone is undone by Flux's next update. So it goes there before the chart install. Run this section on every engine install, also with the default count: a ConfigMap from an earlier install may hold another count. The ConfigMap may already hold other settings of the person's, even the engine's API key (`vllm.apiKey`), so never print what it holds: show only the names of its top-level settings and the count line.
 
 Below, the count is `POLAR_SKY_INFERENCE_MODEL_REPLICAS`, or 3 when it is not set. Check whether the ConfigMap exists (read only):
 
@@ -148,7 +148,7 @@ cd ~/polar-sky-install && umask 077 && kubectl get configmap polar-sky-customer-
 Then, by what it shows. When the ConfigMap has no count line, only the names are printed. A count already in the ConfigMap is the one the cluster runs, so it wins over `values.env`, unless the person asked for a new count in this conversation:
 
 - **A count line with the count:** nothing to change.
-- **A count line with another count, and the person did not ask for a new count in this conversation:** keep the ConfigMap's count, since someone set it on purpose, even when `values.env` holds another one from an earlier install. Do not ask. If it is 1, 2 or 3, write it into `values.env` as `export POLAR_SKY_INFERENCE_MODEL_REPLICAS='<count>'`, so the install passes the same count, and tell the person in one line how many copies run and that their ConfigMap sets it. Nothing to change. If it is another number, stop and report it with `report_issue`.
+- **A count line with another count, and the person did not ask for a new count in this conversation:** keep the ConfigMap's count, since someone set it on purpose, even when `values.env` holds another one from an earlier install. Do not ask. If it is 1, 2 or 3, write it into `values.env` as `export POLAR_SKY_INFERENCE_MODEL_REPLICAS='<count>'`, so the install passes the same count, and tell the person in one line how many replicas run and that their ConfigMap sets it. Nothing to change. If it is another number, stop and report it with `report_issue`.
 - **A count line with another count, and the person asked for the count in `values.env` in this conversation:** change the count in that line and keep the rest of the file:
 
   ```bash
@@ -218,7 +218,7 @@ Microsoft 365:
 helm upgrade --install polar-sky "${POLAR_SKY_CHART_REFERENCE}" --version "${POLAR_SKY_CHART_VERSION}" --namespace "${POLAR_SKY_NAMESPACE}" --set organization.id="${POLAR_SKY_ORGANIZATION_ID}" --set certificate.secretName='polar-sky-mtls' --set vllm.enabled=true --set vllm.inferenceModelReplicas="${POLAR_SKY_INFERENCE_MODEL_REPLICAS:-3}" --set releaseChannel="${POLAR_SKY_RELEASE_CHANNEL}" --set infraProfile="${POLAR_SKY_INFRA_PROFILE}" --set microsoft365.enabled=true --set microsoft365.secretName='microsoft365-credentials' --set host="${POLAR_SKY_HOST}" ${HELM_WAIT:---wait} --timeout 20m
 ```
 
-Add no other `--set` values. `vllm.inferenceModelReplicas` is the count in `polar-sky-customer-config` ([Fewer inference model copies](#fewer-inference-model-copies)), 3 when `POLAR_SKY_INFERENCE_MODEL_REPLICAS` is not set: Flux keeps the ConfigMap's count, and the `--set` makes the first install ask for the same number of GPUs. `host` is the Polar Sky Cloud endpoint from `get_install_values`, and `infraProfile` is the platform the person confirmed in phase 2. For Microsoft 365, the chart reads the three key names in `microsoft365-credentials` by default, so they need no value. It can take 20 minutes. Before you start it, tell the person this and that most of the time goes to loading the AI models. Run it in the background if your agent can, so you can check progress while it runs. If you cannot, ask the person to run it in their own terminal and tell you when it ends, and check progress meanwhile.
+Add no other `--set` values. `vllm.inferenceModelReplicas` is the count in `polar-sky-customer-config` ([Fewer inference model replicas](#fewer-inference-model-replicas)), 3 when `POLAR_SKY_INFERENCE_MODEL_REPLICAS` is not set: Flux keeps the ConfigMap's count, and the `--set` makes the first install ask for the same number of GPUs. `host` is the Polar Sky Cloud endpoint from `get_install_values`, and `infraProfile` is the platform the person confirmed in phase 2. For Microsoft 365, the chart reads the three key names in `microsoft365-credentials` by default, so they need no value. It can take 20 minutes. Before you start it, tell the person this and that most of the time goes to loading the AI models. Run it in the background if your agent can, so you can check progress while it runs. If you cannot, ask the person to run it in their own terminal and tell you when it ends, and check progress meanwhile.
 
 ## Wait for the release and the pods
 
@@ -264,11 +264,11 @@ Look at a `Pending` model pod's events with `kubectl describe pod` (above). When
 
 Report the shortage once with `report_issue`, outcome `worked_around`. On GKE, run the instance group check from phase 3 ([GPU pool at zero](cluster.md#gpu-pool-at-zero)), and see [When GPU nodes cannot start](cluster.md#when-gpu-nodes-cannot-start). Keep checking the model pods while you go on, and tell the person when they start. Never call the install done or working while a model pod is not ready (phase 10).
 
-## Change the number of inference model copies
+## Change the number of inference model replicas
 
-Use it on an engine that is already installed, only when the person asks for fewer copies of the inference model ([Fewer copies of the inference model](cluster.md#fewer-copies-of-the-inference-model) says how to pick the count and what it costs), or to go back to the default 3 once the GPUs are there. The cluster must be able to run the copies plus one GPU nodes. Write the person's choice into `values.env` as `export POLAR_SKY_INFERENCE_MODEL_REPLICAS='<copies>'`, with `'3'` to go back. Changing the ConfigMap and asking Flux to apply it change Polar Sky's settings, so they need their own yes.
+Use it on an engine that is already installed, only when the person asks for fewer replicas of the inference model ([Fewer replicas of the inference model](cluster.md#fewer-replicas-of-the-inference-model) says how to pick the count and what it costs), or to go back to the default 3 once the GPUs are there. The cluster must be able to run the replicas plus one GPU nodes. Write the person's choice into `values.env` as `export POLAR_SKY_INFERENCE_MODEL_REPLICAS='<replicas>'`, with `'3'` to go back. Changing the ConfigMap and asking Flux to apply it change Polar Sky's settings, so they need their own yes.
 
-1. **Write the count into the ConfigMap,** as [Fewer inference model copies](#fewer-inference-model-copies) says.
+1. **Write the count into the ConfigMap,** as [Fewer inference model replicas](#fewer-inference-model-replicas) says.
 2. **Ask Flux to apply it now.** This changes only an annotation on the HelmRelease:
 
    ```bash
@@ -289,7 +289,7 @@ Use it on an engine that is already installed, only when the person asks for few
    kubectl get deployment polar-sky-gemma-4-12b-deployment-vllm --namespace="${POLAR_SKY_NAMESPACE}" -o jsonpath='{.spec.replicas}'
    ```
 
-   Then check the model pods as in [Wait for the release and the pods](#wait-for-the-release-and-the-pods). New copies may wait for GPU nodes, as in [Model pods waiting for GPU capacity](#model-pods-waiting-for-gpu-capacity). If either count has not changed after 20 minutes, show the HelmRelease's conditions with the check in [A stalled release](#a-stalled-release), name the cause, and stop.
+   Then check the model pods as in [Wait for the release and the pods](#wait-for-the-release-and-the-pods). New replicas may wait for GPU nodes, as in [Model pods waiting for GPU capacity](#model-pods-waiting-for-gpu-capacity). If either count has not changed after 20 minutes, show the HelmRelease's conditions with the check in [A stalled release](#a-stalled-release), name the cause, and stop.
 
 ## A stalled release
 

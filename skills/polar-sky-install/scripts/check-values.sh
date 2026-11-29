@@ -183,7 +183,7 @@ if [ "${deployment_model}" != cloud ]; then
     show POLAR_SKY_INFERENCE_MODEL_REPLICAS "${POLAR_SKY_INFERENCE_MODEL_REPLICAS}"
     case "${POLAR_SKY_INFERENCE_MODEL_REPLICAS}" in
       1 | 2 | 3) ;;
-      *) problem "POLAR_SKY_INFERENCE_MODEL_REPLICAS must be 1, 2 or 3, the copies of the inference model the engine runs" ;;
+      *) problem "POLAR_SKY_INFERENCE_MODEL_REPLICAS must be 1, 2 or 3, the replicas of the inference model the engine runs" ;;
     esac
   fi
 

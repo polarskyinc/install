@@ -44,7 +44,7 @@ inference_model_replicas="${POLAR_SKY_INFERENCE_MODEL_REPLICAS:-3}"
 case "${inference_model_replicas}" in
   1 | 2 | 3) ;;
   *)
-    printf 'POLAR_SKY_INFERENCE_MODEL_REPLICAS must be 1, 2 or 3, the copies of the inference model the engine runs.\n'
+    printf 'POLAR_SKY_INFERENCE_MODEL_REPLICAS must be 1, 2 or 3, the replicas of the inference model the engine runs.\n'
     exit 2
     ;;
 esac
