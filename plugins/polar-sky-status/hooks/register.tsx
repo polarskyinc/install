@@ -45,6 +45,7 @@ export const TIPS: readonly { id: string; text: string }[] = [
   { id: 'plan', text: 'Ask "how will Polar Sky apply this control if I approve it?"' },
   { id: 'remind', text: 'Ask "remind owners to review the controls assigned to them"' },
   { id: 'identities', text: 'Ask "which service accounts can reach my most sensitive files?"' },
+  { id: 'riskiest', text: 'Ask "show me my riskiest identities as an access chart"' },
 ]
 
 /** Tips the band rotates through during an install, each naming a question the install answers in both Cloud and On-Prem. */
