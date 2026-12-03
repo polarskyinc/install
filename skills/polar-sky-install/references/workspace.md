@@ -178,12 +178,12 @@ Tell the person what each `monitoring` value means:
 
 | `monitoring` | What to tell the person |
 | --- | --- |
-| `started` | First choice saved and Polar Sky started monitoring. This is the only value that means the first choice is done |
+| `started` | First choice saved and Polar Sky started monitoring. This is the only value that means the first choice is done. A change of a saved choice to everything also answers `started`, because it starts the same reading of every shared drive |
 | `ingestion_disabled` | The choice is saved, but Polar Sky has paused reading for this organization. Tell the person to contact Polar Sky |
 | `start_failed` | The choice is saved but monitoring did not start. Call `report_issue` and tell the person Polar Sky will follow up |
 | `not_started` | Seen on a later read of a saved choice: monitoring has still not started. Call `report_issue` and tell the person Polar Sky will follow up |
 | `unknown` | Polar Sky could not tell. Call `get_drive_choice` again a little later |
-| `unchanged` | A change to an already saved choice. It is done when `get_drive_choice` shows the choice the person approved. New locations are read at the next sync, usually within minutes |
+| `unchanged` | A change to an already saved choice. It is done when `get_drive_choice` shows the choice the person approved. When the change added locations, the files already in them are scanned at the next sync of their drives. That sync normally starts within the organization's sync interval, 15 minutes unless it was changed, and a large location takes longer. Do not promise a time |
 
 Say what Polar Sky now monitors, in the person's own drive names. For everything, say it covers every shared drive (with the number found so far), the shared drives added later, and everyone's personal drive when it is included, and that they can narrow it here or in the console.
 
