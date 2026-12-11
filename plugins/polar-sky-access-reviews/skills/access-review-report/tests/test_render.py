@@ -2464,6 +2464,109 @@ def with_system_approval(data=None):
     return data
 
 
+def with_service_account_approval(data=None):
+    """The fixture with Catalog-Client-Viewers approved by a Polar Sky service account through its API key, with no person present."""
+    data = data or fixture()
+    data["responses"][0]["response"]["controls"][0]["approvals"][0]["actor"] = {
+        "type": "user", "kind": "automated", "workload_identity": "service_account_key:5d1c9a7e-2b4f-4c83-9e60-7a1f3b2d8c45",
+        "surface": "connector", "assistant_client": None, "name": "Morning triage (service account)",
+    }
+    return data
+
+
+class ServiceAccountApprovalTest(unittest.TestCase):
+    def test_approvals_csv_types_a_service_accounts_approval_apart_from_a_persons(self):
+        rows = rows_of(render_report.render(with_service_account_approval())["approvals.csv"])
+        self.assertEqual([(row["approved_by"], row["approver_type"]) for row in rows], [
+            ("Morning triage (service account)", "Service account"), ("Dana Whitfield", "Person"),
+            ("Dana Whitfield", "Person"), ("Omar Haddad", "Person"),
+        ])
+        self.assertEqual(rows[0]["approver_has_access"], "", "a service account is not matched to the people with access")
+
+    def test_a_service_accounts_approval_is_not_a_persons_and_is_named_as_such(self):
+        files, model = render_report.render_with_model(with_service_account_approval())
+        self.assertIn("Catalog-Client-Viewers", [control["name"] for control in model["totals"]["controls_without_person"]])
+        self.assertIn("People who approved access or added or changed it: 1.", render_report.render_summary_text(model))
+        page = html.unescape(files["report.html"])
+        self.assertIn("Catalog-Client-Viewers (approved by a service account; data owner Dana Whitfield)", page)
+        self.assertIn("1 of them was approved by a service account, an agent or script with no person present, not by a person.", page)
+        self.assertNotIn("approved by Polar Sky itself", page)
+        self.assertIn(render_report.SERVICE_ACCOUNT_APPROVALS.strip(), page.split("<h3>5.3 Access approvals</h3>", 1)[1])
+
+    def test_the_approvals_text_says_nothing_of_service_accounts_without_one(self):
+        page = render_report.render(fixture())["report.html"]
+        self.assertNotIn("Service account", page)
+
+    def test_a_service_accounts_approval_is_not_the_data_owners(self):
+        signoff = signoff_of(with_service_account_approval())["Catalog-Client-Viewers"]
+        self.assertFalse(signoff["signed_off"])
+        self.assertEqual(
+            signoff["note"], "Approved in the period only by Morning triage (service account), not by a person")
+
+    def test_a_service_accounts_approval_through_the_rest_api_says_the_polar_sky_api(self):
+        data = with_service_account_approval()
+        data["responses"][0]["response"]["controls"][0]["approvals"][0]["actor"]["surface"] = "api"
+        rows = rows_of(render_report.render(data)["approvals.csv"])
+        self.assertEqual((rows[0]["approved_by"], rows[0]["surface"]), ("Morning triage (service account)", "Polar Sky API"))
+        self.assertEqual(rows[0]["approver_type"], "Service account")
+
+    def test_an_automated_approval_by_a_persons_account_without_a_key_is_a_persons(self):
+        data = with_service_account_approval()
+        actor = data["responses"][0]["response"]["controls"][0]["approvals"][0]["actor"]
+        actor.update(workload_identity="github-actions:octo/repo", name="Dana Whitfield")
+        rows = rows_of(render_report.render(data)["approvals.csv"])
+        self.assertEqual((rows[0]["approved_by"], rows[0]["approver_type"]), ("Dana Whitfield", "Person"))
+        self.assertTrue(signoff_of(data)["Catalog-Client-Viewers"]["signed_off"])
+
+
+def with_service_account_member_change(data=None):
+    """The fixture with Sam Ortiz's access in Catalog-Client-Viewers last changed by a Polar Sky service account, not by a person."""
+    data = data or fixture()
+    member = members_named(data, "Sam Ortiz")[0]
+    member["provenance"].update(by_name="Morning triage (service account)", by_kind="automated", surface="api")
+    return data
+
+
+class ServiceAccountMemberChangeTest(unittest.TestCase):
+    def test_a_service_accounts_member_change_is_counted_apart_from_a_persons(self):
+        files, model = render_report.render_with_model(with_service_account_member_change())
+        totals = model["totals"]
+        self.assertEqual((totals["kept_by_person"], totals["kept_by_service_account"]), (1, 1))
+        self.assertEqual(totals["people_deciding"], 1, "a service account is not one of the people who decided")
+        page = html.unescape(files["report.html"])
+        self.assertIn("1 added or changed by a person. 1 added or changed by a service account.", page)
+        self.assertIn("1 added or changed by a person, 1 added or changed by a service account", page)
+        self.assertIn("<th class=\"n\">Added or changed by a service account</th>", page)
+
+    def test_the_outcome_bar_shows_a_service_accounts_member_changes_in_their_own_color(self):
+        _, model = render_report.render_with_model(with_service_account_member_change())
+        bar = render_report.outcome_bar(model["totals"])
+        self.assertIn("Outcome of the 10 access decisions", bar)
+        self.assertIn(
+            f'fill="{render_report.SERVICE_ACCOUNT_BAR_COLOR}"><title>Added or changed by a service account: 1</title>', bar)
+        self.assertIn(f'fill="{render_report.BAR_COLORS[2]}"><title>Kept direct shares: 2</title>', bar)
+
+    def test_members_csv_names_the_service_account_that_changed_a_member(self):
+        rows = rows_of(render_report.render(with_service_account_member_change())["members.csv"])
+        row = next(row for row in rows if row["person_name"] == "Sam Ortiz")
+        self.assertEqual(row["decided_by"], "Morning triage (service account)")
+
+    def test_a_removed_service_accounts_member_change_is_still_counted_apart_from_a_persons(self):
+        data = fixture()
+        member = members_named(data, "Sam Ortiz")[0]
+        member["provenance"].update(
+            by_name="a removed service account", by_user_id="7d3f0c1e-5b6a-4c2d-9e8f-1a2b3c4d5e6f", by_kind="automated",
+            surface="api")
+        _, model = render_report.render_with_model(data)
+        totals = model["totals"]
+        self.assertEqual((totals["kept_by_person"], totals["kept_by_service_account"]), (1, 1))
+        self.assertEqual(totals["people_deciding"], 1, "a removed service account is not one of the people who decided")
+
+    def test_the_report_says_nothing_of_service_accounts_changing_members_without_one(self):
+        page = html.unescape(render_report.render(fixture())["report.html"])
+        self.assertNotIn("added or changed by a service account", page.lower())
+
+
 class ApproverTypeTest(unittest.TestCase):
     def test_approvals_csv_says_whether_a_person_or_polar_sky_approved(self):
         rows = rows_of(render_report.render(with_system_approval())["approvals.csv"])

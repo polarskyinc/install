@@ -113,6 +113,40 @@ class ContentTest(unittest.TestCase):
         self.assertEqual(self.rows[0]["made_through"], "AI assistant (Claude)")
         self.assertEqual(self.rows[1]["made_through"], "Polar Sky console")
 
+    def test_a_service_account_is_named_as_one_and_made_its_change_with_no_person_present(self):
+        key = "service_account_key:5d1c9a7e-2b4f-4c83-9e60-7a1f3b2d8c45"
+        service_account = {
+            "type": "user", "kind": "automated", "workload_identity": key, "surface": "connector",
+            "assistant_client": None, "name": "Morning triage (service account)",
+        }
+        entries = [
+            {
+                "at": "2026-09-05T07:00:00Z", "source": "event", "type": "proposal_approved", "change": "Control approved",
+                "control_id": "c-1", "control": "Payroll", "folders": ["/Payroll"], "actor": service_account,
+            },
+            {
+                "at": "2026-09-06T07:00:00Z", "source": "removal_record", "change": "Access removed", "control_id": "c-1",
+                "control": "Payroll", "folders": ["/Payroll"], "actor": {"type": "system", "name": "Polar Sky"},
+                "approved_by": {**service_account, "at": "2026-09-05T07:00:00Z"}, "result": "removed",
+            },
+        ]
+
+        rows = rows_of(render([single_page(FIRST_DAY, LAST_DAY, entries)])["audit-trail.csv"])
+
+        self.assertEqual(rows[0]["made_by"], "Morning triage (service account)")
+        self.assertEqual(rows[0]["made_through"], "Service account API key, no person present")
+        self.assertEqual(rows[1]["made_by"], "Polar Sky")
+        self.assertEqual(rows[1]["approved_by"], "Morning triage (service account)")
+
+    def test_a_change_made_through_the_rest_api_names_the_polar_sky_api(self):
+        self.assertEqual(render_audit_trail._actor_surface({"type": "user", "surface": "api"}), "Polar Sky API")
+        key = "service_account_key:5d1c9a7e-2b4f-4c83-9e60-7a1f3b2d8c45"
+        self.assertEqual(
+            render_audit_trail._actor_surface(
+                {"type": "user", "kind": "automated", "workload_identity": key, "surface": "api"}),
+            "Service account API key, no person present",
+        )
+
     def test_csv_cells_that_start_a_formula_get_a_leading_quote(self):
         self.assertEqual(self.rows[2]["details"], "'=HYPERLINK(\"http://example.test\")")
         for text in ("=1", "+1", "-1", "@1", "\t1", "\r1"):

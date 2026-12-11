@@ -1,6 +1,6 @@
 ---
 name: polar-sky-install
-description: Install Polar Sky for a customer, as a Cloud deployment (Google Workspace or Microsoft 365 connected to Polar Sky Cloud) or an On-Prem deployment (adds a Kubernetes cluster, the engine certificate and the Polar Sky Document Processing Engine in the customer's own cloud), with the Okta connection when Google Workspace groups live in Okta and, as an optional last step, the Slack connection for Polar Sky's messages, using the Polar Sky Install MCP server and the person's own tools (gcloud or az, jq and openssl, and for On-Prem kubectl, Helm, Terraform or OpenTofu, aws or az). Also connects a human resources system (Rippling, Personio) or an identity governance system (ConductorOne, SailPoint), and adds, lists and tests the webhook endpoints that send Polar Sky's notifications to a receiver such as Panther, for an organization already installed. Use when the person asks to install, set up, onboard, continue or check a Polar Sky install, or to configure, add, list or test a webhook endpoint for Polar Sky.
+description: Install Polar Sky for a customer, as a Cloud deployment (Google Workspace or Microsoft 365 connected to Polar Sky Cloud) or an On-Prem deployment (adds a Kubernetes cluster, the engine certificate and the Polar Sky Document Processing Engine in the customer's own cloud), with the Okta connection when Google Workspace groups live in Okta and, as an optional last step, the Slack connection for Polar Sky's messages, using the Polar Sky Install MCP server and the person's own tools (gcloud or az, jq and openssl, and for On-Prem kubectl, Helm, Terraform or OpenTofu, aws or az). Also connects a human resources system (Rippling, Personio) or an identity governance system (ConductorOne, SailPoint), and adds, lists and tests the webhook endpoints that send Polar Sky's notifications to a receiver such as Panther, once installed. Use when the person asks to install, set up, onboard, continue or check a Polar Sky install, service account or API key, or to configure, add, list or test a webhook endpoint for Polar Sky.
 ---
 
 # Polar Sky install
@@ -211,6 +211,46 @@ Offer this when the person asks to connect such a system, or when their organiza
 An organization has one human resources system connected at a time (Rippling or Personio) and one identity governance system connected at a time (Okta, ConductorOne or SailPoint, so a connected Okta counts). When another system of the same category is connected, `start_integration_connection` refuses and says to disconnect it first if the new one replaces it. `list_integration_kinds` lists Okta, but connect Okta with phase 8 ([Okta](references/okta.md)), which also creates the app in Okta: `start_integration_connection` for Okta returns the public key to register instead of an upload command, so steps 2, 3 and 5 below do not apply to it. `disconnect_integration` does not take Okta, so these tools cannot disconnect Okta: to replace Okta with another identity governance system, the person has to disconnect Okta outside this skill, which has no step for it. Connecting another Okta org through phase 8 replaces the connected one.
 
 To disconnect, call `disconnect_integration` without `confirm`, show the person what it says would be deleted, and call it again with `confirm` true only after the person says yes. What it deletes cannot be recovered.
+
+## Service accounts
+
+Offer this when the person asks for a Polar Sky service account or an API key, or wants an agent to use Polar Sky controls with no person present, such as a triage job that runs every morning. A Polar Sky service account is an account in their Polar Sky organization that an agent signs in as with an API key, under its own name and role. It is not the Google Cloud service account of the install, so always say "Polar Sky service account". It is not a phase and not part of the install plan: skip the preview, the questions and the install checks.
+
+| Tool | What it does |
+| --- | --- |
+| `list_service_accounts` | Lists the organization's Polar Sky service accounts: each one's name, role, whether Polar Sky manages it, and its keys with their status, expiration and last use. Never a key itself. Read only. |
+| `create_service_account` | Takes a name and a role (`admin` or `user`) and creates a Polar Sky service account with no key. |
+| `change_service_account_role` | Takes a `service_account_id` and a role, and gives the service account that role from its next call. |
+| `delete_service_account` | Takes a `service_account_id`, revokes every key the service account holds and deletes it. It cannot be undone. |
+| `revoke_service_account_key` | Takes a `service_account_id` and a `key_id`, and revokes that key from its next call. |
+| `start_service_account_key_download` | Takes a `service_account_id`, `expires_on` (the last day the key works, `YYYY-MM-DD` in UTC, or `never`) and an optional `label`, and returns a one-time `curl` command, valid for 5 minutes, that creates a new key and saves it in a file only the person can read. It never returns the key. |
+
+1. Call `list_service_accounts` and tell the person what exists. To create one, agree a name and a role, and suggest `admin`: only an administrator service account can use Polar Sky controls. Call `create_service_account`.
+2. To give it a key, agree a label (where the key will be used) and an expiration: a day, with 90 days from today suggested, or no expiration. Call `start_service_account_key_download`. It returns `curl_command` and `key_file`, and for an `admin` service account also `controls_url`, `token_url` and `claude_code_config`.
+3. Show the command, say in one line that it makes a new key and saves it in a file only the person can read on this machine, and ask for a yes. Then run exactly that command, once, before it expires, and never add `-v` or `--trace`. The key is made only when the command runs, so it never waits on Polar Sky's side and never passes through the chat. The command prints only where it saved the key, or Polar Sky's reason for refusing. It never replaces a file that is already there. If it fails without a reason from Polar Sky and `key_file` does not exist (check with `test -e`), the key may have been made and lost on the way: call `list_service_accounts`, and offer to revoke a new active key with this label that no file holds.
+4. The key file is a secret ([hard rule 4](#hard-rules)). Never read, print, copy, search or open it, and never ask the person to paste the key into the chat, a tool argument or a command argument. If the person pastes a key into the chat anyway, tell them to revoke it and make a new one.
+5. Call `list_service_accounts` again to confirm: the new key is the newest active one of that service account. Its `key_id` is the client ID for the client credentials exchange below.
+6. For an `admin` service account, point the agent at the Polar Sky controls server, `controls_url`, in one of these ways:
+   - **Claude Code:** save `claude_code_config` as a file next to the key, such as `~/.polar-sky/polar-sky-controls.json`. It sends `"headers": {"Authorization": "Bearer ${POLAR_SKY_API_KEY}"}`. Start Claude Code with the key read from the file into that variable, without printing it, using the `key_file` the tool returned:
+
+     ```sh
+     POLAR_SKY_API_KEY="$(< "$HOME/.polar-sky/service-account-key-1a2b3c4d")" claude --mcp-config ~/.polar-sky/polar-sky-controls.json
+     ```
+
+   - **Managed Agents:** add a vault credential of type `static_bearer` whose `mcp_server_url` is `controls_url` and whose `token` is the key. The person can add it in the Claude Console, opening the key file themselves. Or, with their Anthropic API key in `ANTHROPIC_API_KEY` and the vault's ID in `VAULT_ID`, run this, which reads the key from the file and prints only the new credential's ID, or the API's error:
+
+     ```sh
+     jq -n --rawfile token "$HOME/.polar-sky/service-account-key-1a2b3c4d" --arg url "<controls_url>" '{display_name: "Polar Sky Controls", auth: {type: "static_bearer", mcp_server_url: $url, token: $token}}' | curl --fail-with-body -sS "https://api.anthropic.com/v1/vaults/${VAULT_ID}/credentials" -H "x-api-key: ${ANTHROPIC_API_KEY}" -H 'anthropic-version: 2026-10-21' -H 'anthropic-beta: managed-agents-2026-04-01' -H 'content-type: application/json' --data @- | jq '{id, error}'
+     ```
+
+   - **Client credentials:** a client that supports the MCP client credentials extension exchanges the key itself for a one-hour access token at `token_url` (`/token`), with `grant_type=client_credentials`, `client_id` the key's `key_id`, `client_secret` the key and `resource` set to `controls_url`.
+7. Only a service account with the role `admin` can use Polar Sky controls. A `user` service account's key works only on the Polar Sky REST API, sent as `Authorization: Bearer <key>`, and its answer holds no controls setup, so tell the person and offer `change_service_account_role` if they want controls.
+
+Call `delete_service_account` or `revoke_service_account_key` only after the person says yes to exactly that change: an agent using the key or the service account is refused from its next call. When a tool or the command refuses, tell the person what it says:
+
+- `key_limit_reached`: a service account holds at most 10 active keys. Offer to revoke one it no longer needs, then ask for a new command.
+- `managed_by_polar_sky`: this Polar Sky service account belongs to Polar Sky's own job. It cannot be changed, deleted or given keys.
+- `service_account_not_permitted`: a Polar Sky service account cannot manage service accounts or keys. A person who is an administrator must.
 
 ## Say what is left to set up
 

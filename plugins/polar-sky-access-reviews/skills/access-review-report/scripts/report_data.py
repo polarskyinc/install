@@ -73,7 +73,7 @@ FOLDER_PROVIDER_LABELS = {
     "google_workspace": "Google Workspace", "microsoft365": "Microsoft 365", "filesystem": "File system",
 }
 
-SURFACE_LABELS = {"console": "Polar Sky console", "connector": "AI assistant"}
+SURFACE_LABELS = {"console": "Polar Sky console", "connector": "AI assistant", "api": "Polar Sky API"}
 
 STATE_LABELS = {
     "applied": "Applied",
@@ -147,9 +147,11 @@ CONTROL_ENDED = "ended"
 POLICY_LABEL = "Polar Sky"
 NOT_RECORDED = "Not recorded"
 NOT_KNOWN = "Not known"
-UNNAMED_APPROVERS = frozenset({"an unknown account", "a removed account"})
+UNNAMED_APPROVERS = frozenset({"an unknown account", "a removed account", "a removed service account"})
 APPROVER_PERSON = "Person"
 APPROVER_SYSTEM = "Polar Sky"
+APPROVER_SERVICE_ACCOUNT = "Service account"
+SERVICE_ACCOUNT_KEY_PREFIX = "service_account_key:"
 KEPT_BY_POLICY = "Proposed by Polar Sky"
 KEPT_BY_PERSON = "Added or changed by"
 
@@ -319,6 +321,15 @@ def _approval_actor_name(approval):
     if actor.get("type") == "system":
         return "Polar Sky"
     return actor.get("name") or "an unknown account"
+
+
+def _approver_type(actor):
+    """Say who approved: Polar Sky itself, one of the organization's Polar Sky service accounts (an automated approval, with no person present), or a person."""
+    if actor.get("type") == "system":
+        return APPROVER_SYSTEM
+    if actor.get("kind") == "automated" and (actor.get("workload_identity") or "").startswith(SERVICE_ACCOUNT_KEY_PREFIX):
+        return APPROVER_SERVICE_ACCOUNT
+    return APPROVER_PERSON
 
 
 def _approval_identity(approval):
@@ -803,6 +814,11 @@ def _member_reason(member, control_reason, decided_by_policy, decided_by):
     return f"{KEPT_BY_PERSON} {decided_by}"
 
 
+def _decided_by_person(row):
+    """Whether a person, not Polar Sky and not one of the organization's Polar Sky service accounts, last added or changed the member."""
+    return not row["_decided_by_policy"] and not row["_decided_by_service_account"]
+
+
 def _member_row(control_entry, member, members_as_of):
     provenance = member.get("provenance") or {}
     keeps_access = _yes_no(member.get("keeps_access"))
@@ -818,6 +834,7 @@ def _member_row(control_entry, member, members_as_of):
             kept_until_ended = True
             keeps_access = f"Yes, approved only until the approval was {control_entry['ended_how']} {control_entry['ended_on']}"
     decided_by_policy = provenance.get("by") == "system"
+    decided_by_service_account = not decided_by_policy and provenance.get("by_kind") == "automated"
     decided_by = POLICY_LABEL if decided_by_policy else (provenance.get("by_name") or "an unknown account")
     return {
         "folder_set": control_entry["name"],
@@ -840,6 +857,7 @@ def _member_row(control_entry, member, members_as_of):
         "reviewed_on": control_entry["approved_on"],
         "as_of": format_time(members_as_of),
         "_decided_by_policy": decided_by_policy,
+        "_decided_by_service_account": decided_by_service_account,
         "_keeps_access": bool(member.get("keeps_access")),
         "_kept_until_ended": kept_until_ended,
         "_has_account_type": bool(member.get("account_type")),
@@ -1026,7 +1044,7 @@ def _approval_rows(control_entry, evidence, endings, period_end):
             "folder_set": control_entry["name"],
             "folders": _join(control_entry["folders"]),
             "approved_by": _approval_actor_name(approval),
-            "approver_type": APPROVER_SYSTEM if actor.get("type") == "system" else APPROVER_PERSON,
+            "approver_type": _approver_type(actor),
             "approved_at": format_time(approval.get("at")),
             "carried_into_period": _yes_no(approval.get("carried_into_range")),
             "surface": SURFACE_LABELS.get(actor.get("surface") or "", actor.get("surface") or ""),
@@ -1037,7 +1055,7 @@ def _approval_rows(control_entry, evidence, endings, period_end):
             "_ended_on": ended[0].strftime("%Y-%m-%d") if ended else "",
             "_ended_how": ended[1] if ended else "",
             "_ended_at": ended[0] if ended else None,
-            "_by_person": actor.get("type") != "system",
+            "_by_person": _approver_type(actor) == APPROVER_PERSON,
         })
     return rows
 
@@ -1257,8 +1275,13 @@ def owner_signoff(owners, approvals):
         result["note"] = note[:1].upper() + note[1:]
         return result
     others = sorted({row["approved_by"] for row in in_period if row["_by_person"]}, key=str.lower)
+    automated = sorted(
+        {row["approved_by"] for row in in_period if row["approver_type"] == APPROVER_SERVICE_ACCOUNT}, key=str.lower
+    )
     if others:
         result["note"] = f"Approved in the period by {join_names(others)}, not by the data owner"
+    elif automated:
+        result["note"] = f"Approved in the period only by {join_names(automated)}, not by a person"
     elif in_period:
         result["note"] = "Approved in the period by Polar Sky only, not by a person"
     elif approvals:
@@ -1410,7 +1433,8 @@ def build_model(data):
             "last_person_approval": (
                 parse_time(latest["_at"]) if latest and latest["_by_person"] and not latest["_ended_on"] else None
             ),
-            "last_approval_by_polar_sky": bool(latest and not latest["_by_person"]),
+            "last_approval_by_polar_sky": bool(latest and latest["approver_type"] == APPROVER_SYSTEM),
+            "last_approval_by_service_account": bool(latest and latest["approver_type"] == APPROVER_SERVICE_ACCOUNT),
         }
         members = sorted(
             (_member_row(entry, member, members_as_of) for member in records["members"].get(control_id, {}).values()),
@@ -1429,7 +1453,9 @@ def build_model(data):
         entry["counts"] = {
             "members": len(members),
             "kept_by_policy": sum(1 for row in members if row["_keeps_access"] and row["_decided_by_policy"]),
-            "kept_by_person": sum(1 for row in members if row["_keeps_access"] and not row["_decided_by_policy"]),
+            "kept_by_person": sum(1 for row in members if row["_keeps_access"] and _decided_by_person(row)),
+            "kept_by_service_account": sum(
+                1 for row in members if row["_keeps_access"] and row["_decided_by_service_account"]),
             "keeps_nothing": sum(1 for row in members if not row["_keeps_access"]),
             "kept_until_ended": sum(1 for row in members if row["_kept_until_ended"]),
             "groups_kept": sum(1 for row in groups if row["outcome"] == "Kept"),
@@ -1694,8 +1720,9 @@ def reconcile_extract(extract, controls, tables, details):
 
 def _totals(controls, tables):
     totals = {key: sum(control["counts"][key] for control in controls) for key in controls[0]["counts"]} if controls else {
-        key: 0 for key in ("members", "kept_by_policy", "kept_by_person", "keeps_nothing", "kept_until_ended", "groups_kept",
-                           "groups_dropped", "groups_live", "shares", "removals", "removals_applied")
+        key: 0 for key in ("members", "kept_by_policy", "kept_by_person", "kept_by_service_account", "keeps_nothing",
+                           "kept_until_ended", "groups_kept", "groups_dropped", "groups_live", "shares", "removals",
+                           "removals_applied")
     }
     totals["controls"] = len(controls)
     totals["controls_without_person"] = [control for control in controls if control["last_person_approval"] is None]
@@ -1748,6 +1775,6 @@ def _totals(controls, tables):
     approvers = {row["approved_by"] for row in tables["approvals"] if not row["_carried"] and row["_by_person"]}
     totals["approvers"] = len(approvers)
     totals["people_deciding"] = len(
-        {row["decided_by"] for row in tables["members"] if not row["_decided_by_policy"]} | approvers
+        {row["decided_by"] for row in tables["members"] if _decided_by_person(row)} | approvers
     )
     return totals

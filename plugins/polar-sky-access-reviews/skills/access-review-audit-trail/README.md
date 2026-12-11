@@ -34,7 +34,7 @@ Responses of other tools are ignored. The render stops, naming what is missing, 
 | `control`, `control_id`, `folders` | `control`, `control_id`, `folders` |
 | `what_changed` | `change` |
 | `details` | `step` where the tool words one; otherwise events: `person_name`, `from_role` and `to_role`; removals: `principal`, `email`, the access removed and `target`; plan actions: `principal` and `target` |
-| `made_by`, `made_through` | `actor.name` (Polar Sky for `system`), `actor.surface` and `actor.assistant_client` |
+| `made_by`, `made_through` | `actor.name` (Polar Sky for `system`; a Polar Sky service account's name ends in "(service account)"), `actor.surface` and `actor.assistant_client`, or "Service account API key, no person present" when `actor.kind` is `automated` and `actor.workload_identity` names a service account key |
 | `approved_by`, `approved_at` | `approved_by.name` and `approved_by.at`; "Not recorded" for a removal or plan action without one; empty for events |
 | `result` | removals: `result`; plan actions: `state`; empty for events |
 | `reason` | `reason` |

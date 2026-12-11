@@ -16,7 +16,7 @@
       {"id": "individual_access", "header": "Own grant", "default": false, "description": "Whether the person also has access in their own name, not only through a group."},
       {"id": "keeps_access", "header": "Keeps access", "default": true, "description": "Whether the person keeps access after the review."},
       {"id": "is_owner", "header": "Data owner", "default": false, "description": "Whether the person is the folder set's data owner."},
-      {"id": "decided_by", "header": "Proposed, added or changed by", "default": true, "description": "Polar Sky, or the person who added or changed this access."},
+      {"id": "decided_by", "header": "Proposed, added or changed by", "default": true, "description": "Polar Sky, or the person or service account who added or changed this access."},
       {"id": "decided_on", "header": "Proposed, added or changed on", "default": true, "description": "When that was done."},
       {"id": "last_action", "header": "Last change", "default": false, "description": "The last change recorded for this person, such as added."},
       {"id": "reason", "header": "Reason", "default": true, "description": "Why the person has access."},
@@ -87,12 +87,12 @@
       {"id": "folder_set", "header": "Folder set", "default": true, "description": "The folder set that was approved."},
       {"id": "folders", "header": "Folders", "default": true, "description": "The folders in the folder set."},
       {"id": "approved_by", "header": "Approved by", "default": true, "description": "Who approved."},
-      {"id": "approver_type", "header": "Approver type", "default": true, "description": "Person or Polar Sky."},
+      {"id": "approver_type", "header": "Approver type", "default": true, "description": "Person, Polar Sky or Service account."},
       {"id": "approver_has_access", "header": "Approver has access", "default": true, "description": "Whether the approver also has access to the folder set, matched by name."},
       {"id": "approved_at", "header": "Approved at", "default": true, "description": "When it was approved."},
       {"id": "carried_into_period", "header": "Approved before the period", "default": true, "description": "Whether the approval was made before the period and still in force when it began."},
       {"id": "ended", "header": "Approval ended", "default": true, "description": "When and how the approval ended in the period, if it did."},
-      {"id": "surface", "header": "Through", "default": true, "description": "Where it was approved: the Polar Sky console or an AI assistant."},
+      {"id": "surface", "header": "Through", "default": true, "description": "Where it was approved: the Polar Sky console, an AI assistant or the Polar Sky API."},
       {"id": "assistant_client", "header": "AI assistant", "default": false, "description": "Which AI assistant was used, if any."}
     ]
   },

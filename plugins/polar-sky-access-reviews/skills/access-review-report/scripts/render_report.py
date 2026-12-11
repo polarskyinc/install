@@ -31,6 +31,7 @@ PDF_FILE = "report.pdf"
 WIDE_TABLE_COLUMNS = 8
 WIDEST_TABLE_COLUMNS = 12
 BAR_COLORS = ("#380081", "#00B2E2", "#BEDEF0", "#4A4A4E")
+SERVICE_ACCOUNT_BAR_COLOR = "#0C5A70"
 SECTIONS = (
     "Executive summary", "Scope and method", "Review population", "Why people have access", "Review results",
     "Access removed", "Sign-off and management acknowledgment", "Attachments",
@@ -193,7 +194,7 @@ def approved_by_polar_sky_only(totals):
         return ""
     names = "; ".join(
         f"{control['name']} ("
-        + (f"approval {control['ended_how']} {control['ended_on']}" if control["ended_on"] else "approved by Polar Sky")
+        + (f"approval {control['ended_how']} {control['ended_on']}" if control["ended_on"] else _approved_without_a_person(control))
         + (f"; data owner {control['owner']})" if control["owner"] else "; no data owner recorded)")
         for control in controls
     )
@@ -201,6 +202,13 @@ def approved_by_polar_sky_only(totals):
         f"{counted(len(controls), 'folder set had', 'folder sets had')} no approval by a person in force at the end of "
         f"the period: {names}."
     )
+
+
+def _approved_without_a_person(control):
+    """Say who made a folder set's latest approval in force when no person did: one of the organization's service accounts, or Polar Sky itself."""
+    if control.get("last_approval_by_service_account"):
+        return "approved by a service account"
+    return "approved by Polar Sky"
 
 
 def interval_findings(model):
@@ -519,6 +527,12 @@ def checklist_evidence(model, key):
     by_polar_sky = sum(1 for control in model["controls"] if control["last_approval_by_polar_sky"])
     if by_polar_sky:
         approved += f" {number(by_polar_sky)} of them {'was' if by_polar_sky == 1 else 'were'} approved by Polar Sky itself, not by a person."
+    by_service_account = sum(1 for control in model["controls"] if control.get("last_approval_by_service_account"))
+    if by_service_account:
+        approved += (
+            f" {number(by_service_account)} of them {'was' if by_service_account == 1 else 'were'} approved by a "
+            "service account, an agent or script with no person present, not by a person."
+        )
     if totals["controls_ended"]:
         approved += " " + ended_controls(totals)
     if totals["controls_carried"]:
@@ -548,6 +562,8 @@ def checklist_evidence(model, key):
             f"{number(totals['kept_by_policy'])} proposed by Polar Sky. "
             f"{number(totals['kept_by_person'])} added or changed by a person."
         )
+        if totals["kept_by_service_account"]:
+            text += f" {number(totals['kept_by_service_account'])} added or changed by a service account."
         if totals["kept_until_ended"]:
             text += f" {kept_until_ended(totals)}."
         if totals["keeps_nothing"]:
@@ -679,16 +695,21 @@ def provider_account_types(model, provider):
 
 def outcome_bar(totals):
     segments = [
-        ("Proposed by Polar Sky", totals["kept_by_policy"]),
-        ("Added or changed by a person", totals["kept_by_person"]),
-        ("Kept direct shares", totals["shares"]),
-        ("Removals", totals["removals"]),
+        ("Proposed by Polar Sky", totals["kept_by_policy"], BAR_COLORS[0]),
+        ("Added or changed by a person", totals["kept_by_person"], BAR_COLORS[1]),
     ]
-    total = sum(count for _, count in segments)
+    if totals["kept_by_service_account"]:
+        segments.append(
+            ("Added or changed by a service account", totals["kept_by_service_account"], SERVICE_ACCOUNT_BAR_COLOR))
+    segments += [
+        ("Kept direct shares", totals["shares"], BAR_COLORS[2]),
+        ("Removals", totals["removals"], BAR_COLORS[3]),
+    ]
+    total = sum(count for _, count, _ in segments)
     if not total:
         return ""
     label = f"Outcome of the {number(total)} access decisions"
-    shown = [(name, count, color) for (name, count), color in zip(segments, BAR_COLORS) if count]
+    shown = [segment for segment in segments if segment[1]]
     rectangles = ""
     x = 0.0
     available = 640 - 2 * max(len(shown) - 1, 0)
@@ -701,7 +722,7 @@ def outcome_bar(totals):
         x += width + 2
     legend = "".join(
         f'<li><span class="key" style="background:{color}"></span>{escape(name)} <b>{number(count)}</b></li>'
-        for (name, count), color in zip(segments, BAR_COLORS)
+        for name, count, color in segments
     )
     return (
         f'<figure class="chart"><figcaption>{escape(label)}</figcaption>'
@@ -999,6 +1020,8 @@ def members_text(model):
         f"{number(totals['members'])}: {number(totals['kept_by_policy'])} proposed by Polar Sky, "
         f"{number(totals['kept_by_person'])} added or changed by a person"
     )
+    if totals["kept_by_service_account"]:
+        text += f", {number(totals['kept_by_service_account'])} added or changed by a service account"
     if totals["keeps_nothing"]:
         text += f", {number(totals['keeps_nothing'])} keep nothing"
     if totals["kept_until_ended"]:
@@ -1329,6 +1352,9 @@ def render_results(model):
         {"id": "shares", "header": "Direct shares"},
         {"id": "removals", "header": "Removals"},
     ]
+    if totals["kept_by_service_account"]:
+        by_control_columns.insert(
+            6, {"id": "kept_by_service_account", "header": "Added or changed by a service account"})
     numeric = tuple(column["id"] for column in by_control_columns[1:])
     rows = []
     for control in model["controls"]:
@@ -1337,12 +1363,14 @@ def render_results(model):
             "name": control_name_cell(control), "folders": number(len(control["folders"])),
             "groups_kept": number(counts["groups_kept"]), "members": number(counts["members"]),
             "kept_by_policy": number(counts["kept_by_policy"]), "kept_by_person": number(counts["kept_by_person"]),
+            "kept_by_service_account": number(counts["kept_by_service_account"]),
             "shares": number(counts["shares"]), "removals": number(counts["removals"]),
         })
     rows.append({
         "name": escape("Total"), "folders": number(totals["folders"]), "groups_kept": number(totals["groups_kept"]),
         "members": number(totals["members"]), "kept_by_policy": number(totals["kept_by_policy"]),
-        "kept_by_person": number(totals["kept_by_person"]), "shares": number(totals["shares"]),
+        "kept_by_person": number(totals["kept_by_person"]),
+        "kept_by_service_account": number(totals["kept_by_service_account"]), "shares": number(totals["shares"]),
         "removals": number(totals["removals"]),
         "_row_attributes": ' class="total"',
     })
@@ -1393,7 +1421,10 @@ def render_results(model):
         "  <h3>5.3 Access approvals</h3>\n",
         "  <p>Each approval of the access to one folder set is recorded in Polar Sky with the date and who approved it. "
         "An approval by a person is that person's review and sign-off; an approval whose approver type is Polar Sky was "
-        "made by Polar Sky itself, not by a person. Approvers do not sign again at period end. The table below shows how "
+        "made by Polar Sky itself, not by a person. "
+        + (SERVICE_ACCOUNT_APPROVALS if any(
+            row["approver_type"] == report_data.APPROVER_SERVICE_ACCOUNT for row in model["tables"]["approvals"]) else "")
+        + "Approvers do not sign again at period end. The table below shows how "
         "many folder sets each approver approved in the period, and when; Attachment E lists every approval, including "
         "any from before the period that was still in force when it began.</p>\n",
         f"  {data_table(approver_columns, approver_rows, numeric=('controls',), css_class='owners')}\n" if approver_rows
@@ -1454,6 +1485,12 @@ def folders_table(model):
             f"all {number(coverage['total'])}."
         )
     return heading + f"  <p>{escape(text)}</p>\n  {data_table(FOLDER_COLUMNS, [folder_table_row(row) for row in coverage['rows'][:FOLDERS_SHOWN]])}\n"
+
+
+SERVICE_ACCOUNT_APPROVALS = (
+    "An approval whose approver type is Service account was made by one of the organization's Polar Sky service "
+    "accounts, an agent or script acting with no person present, so it is not a person's review or sign-off. "
+)
 
 
 def approver_label(name, kind, owners):

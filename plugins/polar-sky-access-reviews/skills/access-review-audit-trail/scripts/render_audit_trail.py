@@ -20,7 +20,11 @@ FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
 
 MARKDOWN_SPECIAL = re.compile(r"([\\`*_\[\]<>|#])")
 
-SURFACE_LABELS = {"console": "Polar Sky console", "connector": "AI assistant"}
+SURFACE_LABELS = {"console": "Polar Sky console", "connector": "AI assistant", "api": "Polar Sky API"}
+
+SERVICE_ACCOUNT_KEY_PREFIX = "service_account_key:"
+
+SERVICE_ACCOUNT_SURFACE = "Service account API key, no person present"
 
 RESULT_LABELS = {
     "removed": "Removed",
@@ -250,6 +254,8 @@ def _actor_name(actor):
 def _actor_surface(actor):
     if not actor or actor.get("type") == "system":
         return ""
+    if actor.get("kind") == "automated" and (actor.get("workload_identity") or "").startswith(SERVICE_ACCOUNT_KEY_PREFIX):
+        return SERVICE_ACCOUNT_SURFACE
     surface = SURFACE_LABELS.get(actor.get("surface") or "", actor.get("surface") or "")
     client = actor.get("assistant_client")
     return f"{surface} ({client})" if surface and client else surface
