@@ -1,0 +1,249 @@
+{
+  "platform": "kubernetes",
+  "identity": "The user of the kubectl context that points at the existing cluster",
+  "roles": [
+    {
+      "name": "cluster-admin",
+      "scope": "cluster",
+      "reason": "Installing Flux and the engine chart needs cluster-wide rights; a cluster administrator can also run the install instead.",
+      "purpose": "install"
+    }
+  ],
+  "permissions": [
+    {
+      "name": "bind clusterroles/cluster-admin",
+      "verb": "bind",
+      "resource": "clusterroles/cluster-admin",
+      "scope": "cluster",
+      "reason": "Flux binds its Helm controller to cluster-admin so it can install the engine chart.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create clusterrolebindings.rbac.authorization.k8s.io",
+      "verb": "create",
+      "resource": "clusterrolebindings.rbac.authorization.k8s.io",
+      "scope": "cluster",
+      "reason": "Flux and the engine chart bind their controllers to those cluster roles.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create clusterroles.rbac.authorization.k8s.io",
+      "verb": "create",
+      "resource": "clusterroles.rbac.authorization.k8s.io",
+      "scope": "cluster",
+      "reason": "Flux and the engine chart add the cluster roles their controllers run with.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create configmaps in polar-sky-on-prem",
+      "verb": "create",
+      "resource": "configmaps",
+      "scope": "namespace",
+      "namespace": "polar-sky-on-prem",
+      "reason": "The engine chart creates these objects in the Polar Sky namespace.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create customresourcedefinitions.apiextensions.k8s.io",
+      "verb": "create",
+      "resource": "customresourcedefinitions.apiextensions.k8s.io",
+      "scope": "cluster",
+      "reason": "Flux, which installs and updates the engine, adds its own resource types to the cluster.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create deployments.apps in polar-sky-on-prem",
+      "verb": "create",
+      "resource": "deployments.apps",
+      "scope": "namespace",
+      "namespace": "polar-sky-on-prem",
+      "reason": "The engine chart creates these objects in the Polar Sky namespace.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create namespaces",
+      "verb": "create",
+      "resource": "namespaces",
+      "scope": "cluster",
+      "reason": "The install creates the Polar Sky namespace, and the preflight check a short-lived test namespace.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create networkpolicies.networking.k8s.io in polar-sky-on-prem",
+      "verb": "create",
+      "resource": "networkpolicies.networking.k8s.io",
+      "scope": "namespace",
+      "namespace": "polar-sky-on-prem",
+      "reason": "The engine chart creates these objects in the Polar Sky namespace.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create persistentvolumeclaims in polar-sky-on-prem",
+      "verb": "create",
+      "resource": "persistentvolumeclaims",
+      "scope": "namespace",
+      "namespace": "polar-sky-on-prem",
+      "reason": "The engine chart creates these objects in the Polar Sky namespace.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create poddisruptionbudgets.policy in polar-sky-on-prem",
+      "verb": "create",
+      "resource": "poddisruptionbudgets.policy",
+      "scope": "namespace",
+      "namespace": "polar-sky-on-prem",
+      "reason": "The engine chart creates these objects in the Polar Sky namespace.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create pods in polar-sky-on-prem",
+      "verb": "create",
+      "resource": "pods",
+      "scope": "namespace",
+      "namespace": "polar-sky-on-prem",
+      "reason": "The engine chart creates these objects in the Polar Sky namespace.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create rolebindings.rbac.authorization.k8s.io in polar-sky-on-prem",
+      "verb": "create",
+      "resource": "rolebindings.rbac.authorization.k8s.io",
+      "scope": "namespace",
+      "namespace": "polar-sky-on-prem",
+      "reason": "The engine chart creates these objects in the Polar Sky namespace.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create roles.rbac.authorization.k8s.io in polar-sky-on-prem",
+      "verb": "create",
+      "resource": "roles.rbac.authorization.k8s.io",
+      "scope": "namespace",
+      "namespace": "polar-sky-on-prem",
+      "reason": "The engine chart creates these objects in the Polar Sky namespace.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create secrets in polar-sky-on-prem",
+      "verb": "create",
+      "resource": "secrets",
+      "scope": "namespace",
+      "namespace": "polar-sky-on-prem",
+      "reason": "The engine chart creates these objects in the Polar Sky namespace.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create serviceaccounts in polar-sky-on-prem",
+      "verb": "create",
+      "resource": "serviceaccounts",
+      "scope": "namespace",
+      "namespace": "polar-sky-on-prem",
+      "reason": "The engine chart creates these objects in the Polar Sky namespace.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "create services in polar-sky-on-prem",
+      "verb": "create",
+      "resource": "services",
+      "scope": "namespace",
+      "namespace": "polar-sky-on-prem",
+      "reason": "The engine chart creates these objects in the Polar Sky namespace.",
+      "granted_by": [
+        "cluster-admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    }
+  ]
+}

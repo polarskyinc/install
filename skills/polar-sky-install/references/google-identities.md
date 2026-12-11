@@ -15,7 +15,7 @@ Even right after the final plan's yes, show this stage's commands and ask again.
 
 ## Create a new project
 
-Only when the final plan has a new project. Creating it is a stage of its own, with its own yes, before anything else in this file: show the commands and ask. Do this for each new project in the plan: `GOOGLE_CLOUD_PROJECT_ID`, `CLUSTER_PROJECT_ID`, or both when the plan has two new projects; the commands below show the first. First check whether the project is already there, from an earlier, stopped install. If this prints `ACTIVE` with the folder or organization from the plan, and the person confirms it is the project from that earlier install, skip the create. If it sits elsewhere, or the person does not know it, it is someone else's project: ask for another ID. An error that the project is not found, or that you may not see it, is the normal answer for a new project, not a failure: go on and create it. The `--account` rule above is for a project that holds only the service accounts. Create and link any project that holds the cluster with the active account, which the cluster uses, even when it also holds the service accounts. When one new project holds both, the active account creates it and becomes its owner: leave out `--account` in every command of this file, including the service account commands below.
+Only when the final plan has a new project. Creating it is a stage of its own, with its own yes, before anything else in this file: show the commands and ask. Do this for each new project in the plan: `GOOGLE_CLOUD_PROJECT_ID`, `CLUSTER_PROJECT_ID`, or both when the plan has two new projects; the commands below show the first. First check whether the project is already there, from an earlier, stopped install. If this prints `ACTIVE` with the folder or organization from the plan, and the person confirms it is the project from that earlier install, or the one their IT team created for this install as the access request offered, skip the create. If it sits elsewhere, or the person does not know it, it is someone else's project: ask for another ID. An error that the project is not found, or that you may not see it, is the normal answer for a new project, not a failure: go on and create it. The `--account` rule above is for a project that holds only the service accounts. Create and link any project that holds the cluster with the active account, which the cluster uses, even when it also holds the service accounts. When one new project holds both, the active account creates it and becomes its owner: leave out `--account` in every command of this file, including the service account commands below.
 
 ```bash
 gcloud projects describe "${GOOGLE_CLOUD_PROJECT_ID}" --format='value(lifecycleState,parent.type,parent.id)'
@@ -31,7 +31,7 @@ For a project directly under the organization, use `--organization="<organizatio
 gcloud billing projects link "${CLUSTER_PROJECT_ID}" --billing-account="<billing account id>"
 ```
 
-If Google refuses to create the project or link billing for lack of permission, stop and call `report_issue`, outcome `blocked`. Tell the person the two ways out from the plan: use an existing project, or ask their Google Cloud administrator for the Project Creator role (or Billing Account User for billing) or to do this step for them.
+If Google refuses to create the project or link billing for lack of permission, stop and call `report_issue`, outcome `blocked`. Run the cloud access check again ([Check the cloud access](discover.md#check-the-cloud-access)): its access request asks IT for exactly what is missing, or to create the project for the person, in one go. Tell the person to send it, or to use an existing project instead.
 
 ## Enable the APIs
 
@@ -77,7 +77,7 @@ Google can take a minute before a new service account can get a key. Before each
 for attempt in 1 2 3 4 5 6; do gcloud iam service-accounts describe "<account email>" --project="${GOOGLE_CLOUD_PROJECT_ID}" --format='value(email)' && break; sleep 10; done
 ```
 
-The key goes straight into `cloud-key.json`. Never open, print or send this file, and never pass it to a tool or the chat. In phase 9 it goes to Polar Sky once, uploaded with the one-time `curl` command from `start_key_upload`, and then you delete it. If Google refuses to create the key because of an organization policy (`iam.disableServiceAccountKeyCreation`), stop. Tell the person their organization blocks service account keys, and that their Google Cloud administrator must allow a key for this service account, or they contact Polar Sky.
+The key goes straight into `cloud-key.json`. Never open, print or send this file, and never pass it to a tool or the chat. In phase 9 it goes to Polar Sky once, uploaded with the one-time `curl` command from `start_key_upload`, and then you delete it. If Google refuses to create the key because of an organization policy (`iam.disableServiceAccountKeyCreation`), stop and call `report_issue`, outcome `blocked`. Tell the person their organization blocks service account keys. Run the cloud access check again ([Check the cloud access](discover.md#check-the-cloud-access)): its access request names the policy, so their Google Cloud administrator can allow a key for this service account in the same request, or they contact Polar Sky.
 
 Add to `values.env`:
 
@@ -107,7 +107,7 @@ for attempt in 1 2 3 4 5 6; do gcloud iam service-accounts describe "<account em
 
 The key goes straight into `on-prem-key.json`. Never open, print or send this file. It goes only into the cluster, in phase 6.
 
-If Google refuses to create the key because of an organization policy (`iam.disableServiceAccountKeyCreation`), stop. Tell the person their organization blocks service account keys, and that their Google Cloud administrator must allow a key for these two service accounts, or they contact Polar Sky.
+If Google refuses to create the key because of an organization policy (`iam.disableServiceAccountKeyCreation`), stop and call `report_issue`, outcome `blocked`. Tell the person their organization blocks service account keys. Run the cloud access check again ([Check the cloud access](discover.md#check-the-cloud-access)): its access request names the policy, so their Google Cloud administrator can allow keys for these two service accounts in the same request, or they contact Polar Sky.
 
 Add to `values.env`:
 

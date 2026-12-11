@@ -16,19 +16,31 @@ If the folder was already there, it may hold the Terraform state of an earlier r
 
 Use the region, and for GKE the zone, from the install plan; if the plan did not settle them, ask. The recipe's defaults are `us-central1` / `us-central1-a` (GKE), `us-east-1` (EKS) and `eastus` (AKS). Write the answers into `values.env` as `CLUSTER_REGION` and, for GKE, `CLUSTER_ZONE`. On GKE the zone holds the control plane and the system pool. The GPU pool spans every zone in the region that offers L4, so the zone does not decide where the models run.
 
-### Plan
+### Turn on what the access check waits for
 
-For GKE, use the cluster's Google Cloud project from the install plan. It may be the service-account project or another one. Write it into `values.env` as `CLUSTER_PROJECT_ID`.
+The cloud access check ([Check the cloud access](discover.md#check-the-cloud-access)) can read some items only once a Google API is on or an Azure resource provider is registered. Its last line then lists them. Turning them on is free and changes only that project or subscription. Turn on exactly what the line lists, after the yes for it. In the questions step that is its own yes. In this stage, the final plan's yes covers turning on Google APIs when the plan named it as a free preparation step, while registering Azure resource providers asks for its own yes, as step 2 of the AKS checks in [Plan](#plan) says.
 
-If the install plan has a new project for the cluster, create it first, as [Google identities](google-identities.md#create-a-new-project) says. For GKE, before the plan, check that the project has billing. The first command turns on the Cloud Billing API, which costs nothing; name it in the install plan, so the plan's yes covers it. If phase 2 found the API already on, leave that part out. It must print `True`:
+Google APIs, in the cluster's project, with the APIs from the list separated by spaces. It returns once they are on, usually within a minute or two:
 
 ```bash
-gcloud services enable cloudbilling.googleapis.com --project="${CLUSTER_PROJECT_ID}" && gcloud billing projects describe "${CLUSTER_PROJECT_ID}" --format='value(billingEnabled)'
+. ~/polar-sky-install/values.env && gcloud services enable <APIs from the list> --project="${CLUSTER_PROJECT_ID}"
 ```
 
-If it prints `False`, stop: without billing Google refuses to turn on Compute Engine and Kubernetes Engine, and the apply fails part way. Tell the person a billing account must be linked to the project (Cloud Console, Billing), usually by a billing administrator. Nothing else waits on billing, so recommend going on with the Google service accounts and the certificate while they do it.
+Azure resource providers, one command for each listed namespace:
 
-For GKE, list the zones in the region that offer NVIDIA L4 GPUs. The recipe puts the GPU pool in all of them. The first command turns on the Compute Engine API, which costs nothing; name it in the install plan too, and leave it out if phase 2 found the API already on:
+```bash
+. ~/polar-sky-install/values.env && az provider register --namespace <namespace> --subscription "${CLUSTER_SUBSCRIPTION_ID}"
+```
+
+Registering usually takes a few minutes. Tell the person so in one line. Then read the providers' state with the read-only command in step 2 of the AKS checks in [Plan](#plan) every minute or so, and go on only when each one you registered says `Registered`. Do not wait a set time and assume it worked. Then run the cloud access check again.
+
+### Plan
+
+For GKE, use the cluster's Google Cloud project from the install plan, `CLUSTER_PROJECT_ID`, which the questions step wrote into `values.env`. It may be the service-account project or another one.
+
+If the install plan has a new project for the cluster, create it first, as [Google identities](google-identities.md#create-a-new-project) says, unless the person's IT team created it for them. The cloud access check could not look inside a project that did not exist yet, so it reads it when you run it again below. Whether the project has billing is one of the things the check reads: without billing Google refuses to turn on Compute Engine and Kubernetes Engine, and the apply fails part way, so the check reports a missing billing link and its access request asks a billing administrator to link one.
+
+For GKE, list the zones in the region that offer NVIDIA L4 GPUs. The recipe puts the GPU pool in all of them. The first command turns on the Compute Engine API, which costs nothing; leave it out when the API is already on, as it is once the questions step turned it on. Otherwise the final plan named it as a free preparation step:
 
 ```bash
 . ~/polar-sky-install/values.env && gcloud services enable compute.googleapis.com --project="${CLUSTER_PROJECT_ID}" && gcloud compute accelerator-types list --project="${CLUSTER_PROJECT_ID}" --format='value(name,zone.basename())' | awk -v region="${CLUSTER_REGION}-" '$1 == "nvidia-l4" && index($2, region) == 1 {print $2}'
@@ -44,24 +56,18 @@ For GKE, check that OpenTofu and Terraform can sign in to Google. They use appli
 gcloud auth application-default print-access-token >/dev/null && echo ADC OK
 ```
 
-If it does not print `ADC OK`, tell the person to run `gcloud auth application-default login` in their own terminal, and to choose the Google account that may create the cluster in `CLUSTER_PROJECT_ID`. It opens a browser. Run the check again when they are done.
+If it does not print `ADC OK`, tell the person to run `gcloud auth application-default login` in their own terminal, and to choose the Google account that may create the cluster in `CLUSTER_PROJECT_ID`. It opens a browser. Run this sign-in check again when they are done.
 
 For AKS, check five more things before you plan. Use the subscription from the install plan, and ask only if the plan did not settle it:
 
-1. **Subscription.** Which Azure subscription the cluster goes in. Propose the subscription `az` is signed in to, saying where it came from. Write its ID into `values.env` as `CLUSTER_SUBSCRIPTION_ID`. The person needs Owner, or Contributor and User Access Administrator, on it: the recipe creates a resource group and assigns a role to the cluster. With Contributor alone, `apply` fails at that role assignment.
-2. **Resource providers.** A subscription must register an Azure service's resource provider before it can use that service, and a new subscription may have none of the four the cluster needs. Without them, the version list, the machine size check and the quota check below fail. Check them (read only):
+1. **Subscription.** Which Azure subscription the cluster goes in. Propose the subscription `az` is signed in to, saying where it came from. Write its ID into `values.env` as `CLUSTER_SUBSCRIPTION_ID`; usually the questions step already did. The recipe creates a resource group and assigns a role to the cluster, so the person needs Owner, or Contributor and User Access Administrator, on it. The cloud access check already tested that, so run no role lookup here.
+2. **Resource providers.** A subscription must register an Azure service's resource provider before it can use that service, and a new subscription may have none of the four the cluster needs. Without them, the version list and the machine size list below fail. The questions step registered the ones the cloud access check waited for. Check all four (read only):
 
    ```bash
    . ~/polar-sky-install/values.env && for namespace in Microsoft.ContainerService Microsoft.Compute Microsoft.Network Microsoft.Storage; do echo "${namespace} $(az provider show --namespace "${namespace}" --subscription "${CLUSTER_SUBSCRIPTION_ID}" --query registrationState --output tsv)"; done
    ```
 
-   If all four say `Registered`, go on. Otherwise show the person the command below for each provider that says `NotRegistered` or `Unregistered`; one that says `Registering` needs none. Say that registering is free and changes only this subscription, and ask for a yes. In the same message, say that OpenTofu's or Terraform's Azure provider also registers Azure's standard set of resource providers by itself on its first plan, which is free too. After the yes, run them:
-
-   ```bash
-   . ~/polar-sky-install/values.env && az provider register --namespace <namespace> --subscription "${CLUSTER_SUBSCRIPTION_ID}"
-   ```
-
-   Registering usually takes a few minutes. Tell the person so in one line. Then run the check again every minute or so, and go on only when all four say `Registered`. Do not wait a set time and assume it worked.
+   If all four say `Registered`, go on. Otherwise register each one that says `NotRegistered` or `Unregistered`, as [Turn on what the access check waits for](#turn-on-what-the-access-check-waits-for) says; one that says `Registering` needs none. Say that registering is free and changes only this subscription, and ask for a yes. In the same message, say that OpenTofu's or Terraform's Azure provider also registers Azure's standard set of resource providers by itself on its first plan, which is free too. Go on only when all four say `Registered`.
 
 3. **Kubernetes version.** Do not ask the person for it: pick it yourself. List the minor versions AKS offers in the region, with their preview flag (read only):
 
@@ -71,61 +77,27 @@ For AKS, check five more things before you plan. Use the subscription from the i
 
    Pick the newest minor whose `Preview` is `False` and that is 1.33 or newer. Write it into `values.env` as `CLUSTER_KUBERNETES_VERSION`, the minor only, such as `1.37`, and show it in the plan. If the command fails or lists no such minor, show the person what it printed and do not guess a version: you pick it once the region's list can be read. If it fails because a resource provider is not registered, go back to step 2.
 
-4. **Machine sizes.** Do not ask the person for them: check them yourself. A subscription can have quota for a machine size and still not be allowed to use it in a region. Azure's Usage + quotas page does not show that block, and the apply fails on it. The recipe's system pool takes one of these sizes, in this order: `Standard_D4s_v5`, `Standard_D4ds_v5`, `Standard_D4as_v5`, `Standard_D4ads_v5`, `Standard_D4s_v4`, `Standard_D4ds_v4`, `Standard_D4as_v4`, `Standard_DC4ads_v5`. The GPU pool always uses `Standard_NC8as_T4_v3`. List them all with their restrictions (read only). It takes a minute or two: tell the person so in one line.
+4. **Machine sizes.** Do not ask the person for them: check them yourself. The questions step picks the system size this way before the cloud access check, which tests it: keep `CLUSTER_SYSTEM_VM_SIZE` unless the region or the subscription changed since, or it is the default written while `Microsoft.Compute` was not registered. A subscription can have quota for a machine size and still not be allowed to use it in a region. Azure's Usage + quotas page does not show that block, and the apply fails on it. The recipe's system pool takes one of these sizes, in this order: `Standard_D4s_v5`, `Standard_D4ds_v5`, `Standard_D4as_v5`, `Standard_D4ads_v5`, `Standard_D4s_v4`, `Standard_D4ds_v4`, `Standard_D4as_v4`, `Standard_DC4ads_v5`. The GPU pool always uses `Standard_NC8as_T4_v3`. List them all with their restrictions (read only). It takes a minute or two: tell the person so in one line.
 
    ```bash
    . ~/polar-sky-install/values.env && az vm list-skus --location "${CLUSTER_REGION}" --subscription "${CLUSTER_SUBSCRIPTION_ID}" --all --resource-type virtualMachines --query "[?contains(['Standard_D4s_v5','Standard_D4ds_v5','Standard_D4as_v5','Standard_D4ads_v5','Standard_D4s_v4','Standard_D4ds_v4','Standard_D4as_v4','Standard_DC4ads_v5','Standard_NC8as_T4_v3'], name)].{name:name,family:family,locationRestrictions:restrictions[?type=='Location'].reasonCode}" --output json
    ```
 
-   Keep `--all`: without it, Azure leaves a blocked size out instead of showing its restriction. Pick the first system size in the order above whose `locationRestrictions` is empty. A `Zone` restriction alone does not block, because the recipe's pools use no zones, so the command leaves it out. A size missing from the output is not offered in the region: skip it like a blocked one. Write the size you picked into `values.env`, for example `export CLUSTER_SYSTEM_VM_SIZE='Standard_D4s_v5'`. Keep the `family` of that size and of `Standard_NC8as_T4_v3` for the quota check.
+   Keep `--all`: without it, Azure leaves a blocked size out instead of showing its restriction. Pick the first system size in the order above whose `locationRestrictions` is empty. A `Zone` restriction alone does not block, because the recipe's pools use no zones, so the command leaves it out. A size missing from the output is not offered in the region: skip it like a blocked one. Write the size you picked into `values.env`, for example `export CLUSTER_SYSTEM_VM_SIZE='Standard_D4s_v5'`. The cloud access check finds the quota of its family by itself.
 
-   If no system size in the list is allowed, or `Standard_NC8as_T4_v3` has a `Location` restriction, stop. Tell the person the two ways out: they ask Azure support to allow the size in this region for the subscription, which can go in the same support case as a GPU quota request, or they choose another region where both are allowed. If `Standard_NC8as_T4_v3` is missing from the output, the region does not offer it: propose another region. Do not pick a size outside the list yourself: that is Polar Sky's decision, so report it with `report_issue`. If the command fails because a resource provider is not registered, go back to step 2.
+   If no system size in the list is allowed, write the first one, `Standard_D4s_v5`, all the same: the cloud access check then reports it as blocked, and its access request asks for it to be allowed in this region, with `Standard_NC8as_T4_v3` when that one is blocked too. The other way out is another region where both are allowed. If `Standard_NC8as_T4_v3` is missing from the output, the region does not offer it: propose another region. Do not pick a size outside the list yourself: that is Polar Sky's decision, so report it with `report_issue`. If the command fails because a resource provider is not registered, go back to step 2.
 
-5. **Quota.** Quota and the size check in step 4 are separate: a size can be blocked while its family has quota, and an allowed size can have no quota. Check the quota of the two families from step 4 and the region's total (read only). Put the `family` of the system size you picked and the `family` of `Standard_NC8as_T4_v3` in place of the placeholders:
+5. **Quota.** Quota and the size check in step 4 are separate: a size can be blocked while its family has quota, and an allowed size can have no quota. The cloud access check reads the quota of the system size's family, the GPU family and the region's total vCPUs, and compares each with what the cluster needs, so run no quota command here. The engine needs one GPU node for each replica of the inference model and one for the embedding model, 8 vCPUs each, and AKS adds one extra node to each pool while it upgrades the pool. So with its 3 replicas the recipe needs 40 free vCPUs in the GPU family for four GPU nodes and that extra node (56 for the pool's maximum of six). Only when `values.env` already has `POLAR_SKY_INFERENCE_MODEL_REPLICAS`, because the person asked for fewer replicas ([Fewer replicas of the inference model](#fewer-replicas-of-the-inference-model)), it needs 32 with 2 replicas and 24 with 1 replica. It also needs 16 to 28 in the system size's family for the system pool, and the total in the regional vCPU limit. When one of these limits is too low, the check reports it as missing and its access request asks for more, so the cluster stage waits until it is granted.
 
-   ```bash
-   . ~/polar-sky-install/values.env && az vm list-usage --location "${CLUSTER_REGION}" --subscription "${CLUSTER_SUBSCRIPTION_ID}" --query "[?contains(['<system family>','<GPU family>','cores'], name.value)].{family:name.value,used:currentValue,limit:limit}" --output table
-   ```
-
-   Each `family` from step 4 is the `name.value` of its quota line, and `cores` is the regional vCPU limit. The engine needs one GPU node for each replica of the inference model and one for the embedding model, 8 vCPUs each, and AKS adds one extra node to each pool while it upgrades the pool. So with its 3 replicas the recipe needs 40 free vCPUs in the GPU family for four GPU nodes and that extra node (56 for the pool's maximum of six). Only when `values.env` already has `POLAR_SKY_INFERENCE_MODEL_REPLICAS`, because the person asked for fewer replicas ([Fewer replicas of the inference model](#fewer-replicas-of-the-inference-model)), it needs 32 with 2 replicas and 24 with 1 replica. It also needs 16 to 28 in the system size's family for the system pool, and the total in the regional vCPU limit. If one of these limits is too low, stop: the person requests more on the subscription's Usage + quotas page in the Azure portal, and you plan once it is granted.
-
-Check that nothing the recipe creates already exists (read only). A plan on a new cluster cannot see a clash, so the apply would fail part way. On GKE the recipe creates the cluster `gke-polar-sky`, the network `vpc-gke-polar-sky` and the service account `gke-polar-sky-node`. Run the three lists one by one. If one fails because its API is not enabled, it cannot tell you what exists: turn that API on, then list again. It costs nothing, the recipe turns it on during the apply anyway, and the install plan names it with the other free APIs:
+Run the cloud access check again now, in case something changed since the questions: an IT change, a new project, or the GPU zones, which the check tests against the organization's location policy. Use the targets whose stage is not done yet, in one call, as [Check the cloud access](discover.md#check-the-cloud-access) says, so `google-service-accounts` drops out once the Google service accounts stage is done. It only reads:
 
 ```bash
-. ~/polar-sky-install/values.env && gcloud container clusters list --project="${CLUSTER_PROJECT_ID}" --format="value(name)"
+. ~/polar-sky-install/values.env && <skill folder>/scripts/check-cloud-access.sh <targets>
 ```
 
-```bash
-. ~/polar-sky-install/values.env && gcloud compute networks list --project="${CLUSTER_PROJECT_ID}" --format="value(name)"
-```
+Read its last line as that section says. When it ends with `ACCESS OK AFTER THE INSTALL TURNS ON`, as it does for a project created in this stage, turn those on as [Turn on what the access check waits for](#turn-on-what-the-access-check-waits-for) says, with the yes it names, and run it again. A `MISSING` item of the cluster's target stops this stage: tell the person what the access request asks for, call `report_issue` as that section says, and plan once IT is done and the check finds nothing missing for the cluster.
 
-```bash
-. ~/polar-sky-install/values.env && gcloud iam service-accounts list --project="${CLUSTER_PROJECT_ID}" --format="value(email)"
-```
-
-On EKS the recipe creates the cluster `eks-polar-sky` (`ResourceNotFoundException` means the name is free):
-
-```bash
-. ~/polar-sky-install/values.env && aws eks describe-cluster --name eks-polar-sky --region "${CLUSTER_REGION}" --query cluster.status --output text
-```
-
-It also creates IAM roles and a policy whose names start with `eks-polar-sky-`. IAM names hold across the whole AWS account, so an install in another region clashes too. Both lists must be empty:
-
-```bash
-. ~/polar-sky-install/values.env && aws iam list-roles --query "Roles[?starts_with(RoleName, 'eks-polar-sky-')].RoleName" --output text
-```
-
-```bash
-. ~/polar-sky-install/values.env && aws iam list-policies --scope Local --query "Policies[?starts_with(PolicyName, 'eks-polar-sky-')].PolicyName" --output text
-```
-
-On AKS it creates the resource group `rg-polar-sky` (`false` means the name is free):
-
-```bash
-. ~/polar-sky-install/values.env && az group exists --name rg-polar-sky --subscription "${CLUSTER_SUBSCRIPTION_ID}"
-```
-
-If one of these names exists, first check whether this recipe folder's state already holds it (read only: `cd <recipe folder> && $IAC state list`), as after a failed apply. Then it is this install's own resource, and the new plan takes it into account. Otherwise tell the person and ask what it is. It may be an earlier Polar Sky install, whose state would be in its own recipe folder. Do not plan over a resource this folder's state does not hold.
+The check also looked for the names the recipe creates, since a plan on a new cluster cannot see a clash and the apply would fail part way: on GKE the cluster `gke-polar-sky`, the network `vpc-gke-polar-sky` and the service account `gke-polar-sky-node`; on EKS the cluster `eks-polar-sky` and the IAM roles and policy whose names start with `eks-polar-sky-`, which hold across the whole AWS account; on AKS the resource group `rg-polar-sky`. A name this recipe folder's state already holds, as after a failed apply, counts as free: it is this install's own resource, and the new plan takes it into account. When the check reports a name as taken, tell the person and ask what it is. It may be an earlier Polar Sky install, whose state would be in its own recipe folder. Do not plan over a resource this folder's state does not hold.
 
 For AKS, OpenTofu and Terraform use the Azure CLI's sign-in. Check that it still works for the subscription. This only reads, and prints no token:
 
@@ -243,7 +215,7 @@ It must print at least one line, and every line should say `found`. If a line sa
 
 ### When GPU nodes cannot start
 
-A zone can run out of a GPU type even though it offers it. The recipes already spread the GPU pool over several zones: on GKE every zone in the region that offers L4. Phase 6 shows when none has capacity: model pods stay `Pending`, and their events say they need a GPU node that is not there, for example `FailedScheduling` with `Insufficient nvidia.com/gpu`, or that the cluster could not add one, for example `FailedScaleUp` with "out of resources" or `ZONE_RESOURCE_POOL_EXHAUSTED`. First rule out the cloud quota, then tell the person plainly that their cloud has no GPU machines free in the region right now, and that GPU machines that do not start cost nothing.
+A zone can run out of a GPU type even though it offers it. The recipes already spread the GPU pool over several zones: on GKE every zone in the region that offers L4. Phase 6 shows when none has capacity: model pods stay `Pending`, and their events say they need a GPU node that is not there, for example `FailedScheduling` with `Insufficient nvidia.com/gpu`, or that the cluster could not add one, for example `FailedScaleUp` with "out of resources" or `ZONE_RESOURCE_POOL_EXHAUSTED`. First rule out the cloud quota: on a new cluster, run the cloud access check again with the cluster's target (read only), which compares each quota with what the cluster needs. Then tell the person plainly that their cloud has no GPU machines free in the region right now, and that GPU machines that do not start cost nothing.
 
 The install goes on while the models wait (phase 6), and the models start on their own when a GPU node appears. A new cluster in another zone of the same region is not the fix, except with an older GKE recipe that keeps the GPU pool in one zone. Recommend waiting and checking again later. If capacity stays short for a long time, the person may choose a new cluster in another region: it deletes this cluster and everything in it, so it needs its own yes, and you report it with `report_issue`, outcome `worked_around`.
 
@@ -269,7 +241,7 @@ Polar Sky approves an existing cluster before the install. Show and run (read on
 kubectl config current-context && kubectl get nodes && kubectl get storageclass
 ```
 
-Check that the context is the cluster the person named in the install plan; ask only if it is not. For Entra-integrated AKS, `kubelogin` must be installed. Preflight warns when the cluster already runs Flux outside the Polar Sky namespace, or Argo CD. Then tell the person to agree the install path with Polar Sky before phase 6: Argo CD must not take over Flux resources, and an existing Flux needs a review.
+Check that the context is the cluster the person named in the install plan; ask only if it is not. The cloud access check already asked this cluster for the rights the install needs (its `kubernetes` target) in the questions step; the preflight checks below ask again. For Entra-integrated AKS, `kubelogin` must be installed. Preflight warns when the cluster already runs Flux outside the Polar Sky namespace, or Argo CD. Then tell the person to agree the install path with Polar Sky before phase 6: Argo CD must not take over Flux resources, and an existing Flux needs a review.
 
 ## What each platform needs
 
@@ -289,7 +261,7 @@ The script checks the cluster against guide section 2 and reports every problem 
 - every node is Linux `amd64`
 - GPU nodes: label, taint and allocatable GPUs (the NVIDIA device plugin), or a note that the pool is at zero
 - the platform's StorageClass
-- that the person can install Flux (custom resource definitions, cluster roles and their bindings) and manage resources in the namespace, with `kubectl auth can-i`
+- that the person can install Flux (custom resource definitions, cluster roles and their bindings) and manage resources in the namespace, with `kubectl auth can-i`, the same rights the cloud access check asks for
 - whether another Flux, or Argo CD, already runs in the cluster (a warning, not a failure)
 - that the cluster enforces NetworkPolicy: two test pods in a new temporary namespace `polar-sky-preflight-<time>`, first allowed to talk, then blocked by a policy
 - outbound DNS and HTTPS from a short-lived pod in the Polar Sky namespace to each required host: for Google Workspace the Google sign-in and API hosts, and for Microsoft 365 `login.microsoftonline.com`, `graph.microsoft.com` and the tenant's SharePoint and OneDrive hosts from `MICROSOFT_SHAREPOINT_HOST`; for the Polar Sky host it trusts the Polar Sky CA in [scripts/polar-sky-ca.crt](../scripts/polar-sky-ca.crt), because that host's certificate is not from a public CA

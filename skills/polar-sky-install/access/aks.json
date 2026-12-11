@@ -1,0 +1,272 @@
+{
+  "platform": "aks",
+  "identity": "The Azure user that runs the install",
+  "roles": [
+    {
+      "name": "Contributor",
+      "scope": "subscription",
+      "reason": "Lets the user create and delete the resource group, the virtual network, the cluster and its node pools, and read everything the plan needs.",
+      "purpose": "install"
+    },
+    {
+      "name": "User Access Administrator",
+      "scope": "subscription",
+      "reason": "Lets the user give the new cluster the Network Contributor role on its virtual network, which Contributor cannot do. IT teams that find this too broad can grant Role Based Access Control Administrator instead, with a condition that limits it to the Network Contributor role for both adding and removing assignments.",
+      "purpose": "install"
+    }
+  ],
+  "permissions": [
+    {
+      "name": "*/read",
+      "scope": "subscription",
+      "reason": "Read every Azure resource in the subscription. The install lists resource groups, networks, clusters and role assignments, and the OpenTofu or Terraform plan reads each resource before it changes it.",
+      "granted_by": [
+        "Contributor",
+        "User Access Administrator"
+      ],
+      "resources": [
+        "azurerm_resource_group",
+        "azurerm_virtual_network",
+        "azurerm_subnet",
+        "azurerm_kubernetes_cluster",
+        "azurerm_kubernetes_cluster_node_pool",
+        "azurerm_role_assignment",
+        "helm_release",
+        "kubernetes_storage_class",
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "*/register/action",
+      "scope": "subscription",
+      "reason": "Register Azure resource providers that the subscription has not registered yet. The Azure plugin the recipe uses registers a standard set of 66 providers on its first plan, so a subscription that has never been used for this needs it once per provider.",
+      "granted_by": [
+        "Contributor"
+      ],
+      "resources": [
+        "azurerm_resource_group"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "Microsoft.Authorization/roleAssignments/delete",
+      "scope": "subscription",
+      "reason": "Remove the role that lets the cluster change its own network, when the cluster is taken down.",
+      "granted_by": [
+        "User Access Administrator"
+      ],
+      "resources": [
+        "azurerm_role_assignment"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "Microsoft.Authorization/roleAssignments/write",
+      "scope": "subscription",
+      "reason": "Give the new cluster the Network Contributor role on its virtual network, so the storage driver can add a service endpoint to the node subnet. Contributor alone cannot do this.",
+      "granted_by": [
+        "User Access Administrator"
+      ],
+      "resources": [
+        "azurerm_role_assignment"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "Microsoft.ContainerService/managedClusters/agentPools/delete",
+      "scope": "subscription",
+      "reason": "Remove the GPU node pool when the cluster is taken down.",
+      "granted_by": [
+        "Contributor"
+      ],
+      "resources": [
+        "azurerm_kubernetes_cluster_node_pool"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "Microsoft.ContainerService/managedClusters/agentPools/write",
+      "scope": "subscription",
+      "reason": "Create the GPU node pool.",
+      "granted_by": [
+        "Contributor"
+      ],
+      "resources": [
+        "azurerm_kubernetes_cluster_node_pool"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "Microsoft.ContainerService/managedClusters/delete",
+      "scope": "subscription",
+      "reason": "Delete the cluster when it is taken down.",
+      "granted_by": [
+        "Contributor"
+      ],
+      "resources": [
+        "azurerm_kubernetes_cluster"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "Microsoft.ContainerService/managedClusters/listClusterUserCredential/action",
+      "scope": "subscription",
+      "reason": "Fetch the cluster's credentials. The recipe uses them to install the GPU device plugin and the storage class, and the install uses them in az aks get-credentials to point kubectl at the cluster.",
+      "granted_by": [
+        "Contributor"
+      ],
+      "resources": [
+        "azurerm_kubernetes_cluster",
+        "helm_release",
+        "kubernetes_storage_class",
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "Microsoft.ContainerService/managedClusters/write",
+      "scope": "subscription",
+      "reason": "Create the AKS cluster.",
+      "granted_by": [
+        "Contributor"
+      ],
+      "resources": [
+        "azurerm_kubernetes_cluster"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "Microsoft.Network/virtualNetworks/delete",
+      "scope": "subscription",
+      "reason": "Delete the virtual network when the cluster is taken down.",
+      "granted_by": [
+        "Contributor"
+      ],
+      "resources": [
+        "azurerm_virtual_network"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "Microsoft.Network/virtualNetworks/subnets/delete",
+      "scope": "subscription",
+      "reason": "Delete the node subnet when the cluster is taken down.",
+      "granted_by": [
+        "Contributor"
+      ],
+      "resources": [
+        "azurerm_subnet"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "Microsoft.Network/virtualNetworks/subnets/join/action",
+      "scope": "subscription",
+      "reason": "Attach the cluster and its node pools to the node subnet. Azure checks this on the subnet when it creates the cluster, and a missing grant shows up as a LinkedAuthorizationFailed error.",
+      "granted_by": [
+        "Contributor"
+      ],
+      "resources": [
+        "azurerm_kubernetes_cluster",
+        "azurerm_kubernetes_cluster_node_pool"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "Microsoft.Network/virtualNetworks/subnets/write",
+      "scope": "subscription",
+      "reason": "Create the node subnet.",
+      "granted_by": [
+        "Contributor"
+      ],
+      "resources": [
+        "azurerm_subnet"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "Microsoft.Network/virtualNetworks/write",
+      "scope": "subscription",
+      "reason": "Create the virtual network.",
+      "granted_by": [
+        "Contributor"
+      ],
+      "resources": [
+        "azurerm_virtual_network"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "Microsoft.Resources/subscriptions/resourceGroups/delete",
+      "scope": "subscription",
+      "reason": "Delete the resource group when the cluster is taken down.",
+      "granted_by": [
+        "Contributor"
+      ],
+      "resources": [
+        "azurerm_resource_group"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "Microsoft.Resources/subscriptions/resourceGroups/write",
+      "scope": "subscription",
+      "reason": "Create the resource group that holds the cluster.",
+      "granted_by": [
+        "Contributor"
+      ],
+      "resources": [
+        "azurerm_resource_group"
+      ],
+      "purpose": "install"
+    }
+  ],
+  "quotas": [
+    {
+      "name": "Standard NCASv3_T4 Family vCPUs",
+      "code": "Standard NCASv3_T4 Family",
+      "unit": "vCPU",
+      "needed": 40,
+      "needed_at_maximum": 56,
+      "reason": "The GPU node pool runs 8 vCPU T4 machines, four at the default of 3 inference model replicas, plus one extra node while Azure upgrades the pool. The pool starts at zero nodes, so the cluster builds without it, but the AI models cannot start until it is granted.",
+      "per_inference_replica": 8
+    },
+    {
+      "name": "System node size family vCPUs",
+      "code": "standardDSv5Family",
+      "unit": "vCPU",
+      "needed": 16,
+      "needed_at_maximum": 28,
+      "reason": "The system pool runs three to six 4 vCPU machines, plus one extra machine while Azure upgrades the pool. Ask for this in the machine family of the size the install picked.",
+      "per_inference_replica": 0
+    },
+    {
+      "name": "Total Regional vCPUs",
+      "code": "cores",
+      "unit": "vCPU",
+      "needed": 56,
+      "needed_at_maximum": 84,
+      "reason": "Azure also limits all vCPUs in the region together, so the GPU and system needs add up against this limit.",
+      "per_inference_replica": 8
+    }
+  ],
+  "resource_providers": [
+    {
+      "namespace": "Microsoft.ContainerService",
+      "reason": "Runs the AKS cluster."
+    },
+    {
+      "namespace": "Microsoft.Compute",
+      "reason": "Provides the virtual machines for the node pools and the machine size and quota listings."
+    },
+    {
+      "namespace": "Microsoft.Network",
+      "reason": "Provides the virtual network, the node subnet and the load balancer for outbound traffic."
+    },
+    {
+      "namespace": "Microsoft.Storage",
+      "reason": "Provides the Azure Files storage account that the model storage class creates."
+    }
+  ]
+}

@@ -1,0 +1,969 @@
+{
+  "platform": "gke",
+  "identity": "The Google account whose application default credentials run the install (gcloud auth application-default login), which also runs the gcloud commands for the cluster project",
+  "roles": [
+    {
+      "name": "roles/container.admin",
+      "scope": "project",
+      "reason": "Creates, changes and deletes the Kubernetes cluster and its node pools, and lets the install create the Kubernetes objects it needs inside the cluster (namespaces, RBAC, Flux and chart objects) and run its test pods.",
+      "purpose": "install"
+    },
+    {
+      "name": "roles/compute.networkAdmin",
+      "scope": "project",
+      "reason": "Creates and deletes the private network, subnet, Cloud Router and Cloud NAT, and reads the zones, quotas and node groups the install checks.",
+      "purpose": "install"
+    },
+    {
+      "name": "roles/iam.serviceAccountAdmin",
+      "scope": "project",
+      "reason": "Creates and deletes the service account the cluster nodes run as, and lists service accounts to check the names are free.",
+      "purpose": "install"
+    },
+    {
+      "name": "roles/iam.serviceAccountUser",
+      "scope": "project",
+      "reason": "Lets the person attach the node service account to the cluster nodes (iam.serviceAccounts.actAs).",
+      "purpose": "install"
+    },
+    {
+      "name": "roles/resourcemanager.projectIamAdmin",
+      "scope": "project",
+      "reason": "Gives the node service account its six project roles (logging, monitoring, image pulls and the GKE node role).",
+      "purpose": "install"
+    },
+    {
+      "name": "roles/serviceusage.serviceUsageAdmin",
+      "scope": "project",
+      "reason": "Turns on the Google APIs the install needs, lists which are on, and (for the access check) reads the project's GPU and CPU quotas through the Cloud Quotas API.",
+      "purpose": "install"
+    },
+    {
+      "name": "roles/orgpolicy.policyViewer",
+      "scope": "project",
+      "reason": "Used only by the access check: lets it read the organization policies that apply to the project. The install itself does not need it, so the request never asks for it.",
+      "purpose": "check"
+    }
+  ],
+  "permissions": [
+    {
+      "name": "cloudquotas.quotas.get",
+      "scope": "project",
+      "reason": "Used only by the access check: reads the project's quota values, such as GPUS_ALL_REGIONS and CPUS_ALL_REGIONS, which only the Cloud Quotas API reports.",
+      "granted_by": [
+        "roles/serviceusage.serviceUsageAdmin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "check"
+    },
+    {
+      "name": "compute.acceleratorTypes.list",
+      "scope": "project",
+      "reason": "Lists the zones in the region that offer NVIDIA L4 GPUs.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.autoscalers.list",
+      "scope": "project",
+      "reason": "Reads the GPU node group's autoscaler when the install checks that the GPU pool has node groups.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.globalOperations.get",
+      "scope": "project",
+      "reason": "Waits for the network to be created or deleted.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "google_compute_network"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.instanceGroupManagers.get",
+      "scope": "project",
+      "reason": "Checks that the GPU pool's node groups exist in each GPU zone.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.networks.create",
+      "scope": "project",
+      "reason": "Creates the private network (VPC) for the cluster.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "google_compute_network"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.networks.delete",
+      "scope": "project",
+      "reason": "Deletes the private network when the cluster is removed. Needed only to remove the cluster again.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "google_compute_network"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.networks.get",
+      "scope": "project",
+      "reason": "Reads the network while it is built and removed.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "google_compute_network",
+        "google_compute_subnetwork",
+        "google_compute_router"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.networks.list",
+      "scope": "project",
+      "reason": "Lists the project's networks to check that the cluster's network name is free.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.networks.updatePolicy",
+      "scope": "project",
+      "reason": "Google requires it on the network when a subnet, router or NAT is added to it.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "google_compute_subnetwork",
+        "google_compute_router",
+        "google_compute_router_nat"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.projects.get",
+      "scope": "project",
+      "reason": "Used only by the access check: reads the project's project-wide quotas.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.regionOperations.get",
+      "scope": "project",
+      "reason": "Waits for the subnet, router and NAT to be created or deleted.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "google_compute_subnetwork",
+        "google_compute_router",
+        "google_compute_router_nat"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.regions.get",
+      "scope": "project",
+      "reason": "Used only by the access check: reads the region's quotas, such as the L4 GPU quota, CPUs and disk space.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.routers.create",
+      "scope": "project",
+      "reason": "Creates the Cloud Router that the NAT runs on.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "google_compute_router"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.routers.delete",
+      "scope": "project",
+      "reason": "Deletes the Cloud Router when the cluster is removed. Needed only to remove the cluster again.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "google_compute_router"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.routers.get",
+      "scope": "project",
+      "reason": "Reads the Cloud Router while the NAT is added to it or removed.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "google_compute_router",
+        "google_compute_router_nat"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.routers.update",
+      "scope": "project",
+      "reason": "Adds the Cloud NAT to the router, and removes it.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "google_compute_router_nat"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.subnetworks.create",
+      "scope": "project",
+      "reason": "Creates the node subnet with its pod and service ranges.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "google_compute_subnetwork"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.subnetworks.delete",
+      "scope": "project",
+      "reason": "Deletes the subnet when the cluster is removed. Needed only to remove the cluster again.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "google_compute_subnetwork"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "compute.subnetworks.get",
+      "scope": "project",
+      "reason": "Reads the subnet while it is built and removed.",
+      "granted_by": [
+        "roles/compute.networkAdmin"
+      ],
+      "resources": [
+        "google_compute_subnetwork",
+        "google_container_cluster"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.clusterRoleBindings.create",
+      "scope": "project",
+      "reason": "Lets the install, in the cluster, create the cluster role bindings that Flux and the Polar Sky chart need.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.clusterRoles.bind",
+      "scope": "project",
+      "reason": "Lets Flux bind its controller to cluster-admin, which the install's Flux step needs.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.clusterRoles.create",
+      "scope": "project",
+      "reason": "Lets the install, in the cluster, create the cluster roles that Flux and the Polar Sky chart need.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.clusters.create",
+      "scope": "project",
+      "reason": "Creates the Kubernetes cluster.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "google_container_cluster"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.clusters.delete",
+      "scope": "project",
+      "reason": "Deletes the cluster when it is removed. Needed only to remove the cluster again.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "google_container_cluster"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.clusters.get",
+      "scope": "project",
+      "reason": "Reads the cluster and its node pools, and fetches the cluster address and certificate for kubectl (get-credentials).",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "google_container_cluster",
+        "google_container_node_pool",
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.clusters.list",
+      "scope": "project",
+      "reason": "Lists the project's clusters to check that the cluster name is free.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.clusters.update",
+      "scope": "project",
+      "reason": "Google requires it to add a node pool to the cluster, and to remove one.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "google_container_node_pool"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.configMaps.create",
+      "scope": "project",
+      "reason": "Lets the install, in the cluster, create the config maps that Flux and the chart need.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.customResourceDefinitions.create",
+      "scope": "project",
+      "reason": "Lets the install, in the cluster, create the custom resource definitions that Flux needs.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.customResourceDefinitions.get",
+      "scope": "project",
+      "reason": "Lets the preflight check see whether Argo CD is in the cluster.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.deployments.create",
+      "scope": "project",
+      "reason": "Lets the install, in the cluster, create the deployments for Flux and the chart.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.deployments.list",
+      "scope": "project",
+      "reason": "Lets the preflight check see whether another Flux is in the cluster.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.namespaces.create",
+      "scope": "project",
+      "reason": "Creates the polar-sky-on-prem namespace and the preflight test namespace.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.namespaces.delete",
+      "scope": "project",
+      "reason": "Lets the preflight check remove its test namespace.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.namespaces.get",
+      "scope": "project",
+      "reason": "Lets the preflight check see that the namespace exists.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.networkPolicies.create",
+      "scope": "project",
+      "reason": "Lets the preflight check test that the cluster enforces network policies.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.networkPolicies.get",
+      "scope": "project",
+      "reason": "Lets the preflight check read the network policy it tests with.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.nodes.list",
+      "scope": "project",
+      "reason": "Lets the preflight check list the cluster's nodes and their GPUs.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.operations.get",
+      "scope": "project",
+      "reason": "Waits for the cluster and node pools to finish being created, changed or deleted.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "google_container_cluster",
+        "google_container_node_pool"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.persistentVolumeClaims.create",
+      "scope": "project",
+      "reason": "Lets the install, in the cluster, create the storage claims the chart needs.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.podDisruptionBudgets.create",
+      "scope": "project",
+      "reason": "Lets the install, in the cluster, create the pod disruption budgets the chart needs.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.pods.create",
+      "scope": "project",
+      "reason": "Lets the preflight check start its short test pods.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.pods.delete",
+      "scope": "project",
+      "reason": "Lets the preflight check remove its test pods.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.pods.get",
+      "scope": "project",
+      "reason": "Lets the preflight check read its test pods.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.pods.getLogs",
+      "scope": "project",
+      "reason": "Lets the preflight check read its test pods' results.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.pods.list",
+      "scope": "project",
+      "reason": "Lets the preflight check wait for its test pods.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.roleBindings.create",
+      "scope": "project",
+      "reason": "Lets the install, in the cluster, create the role bindings that Flux and the chart need.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.roles.create",
+      "scope": "project",
+      "reason": "Lets the install, in the cluster, create the roles that Flux and the chart need.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.secrets.create",
+      "scope": "project",
+      "reason": "Lets the install, in the cluster, create the secrets, such as the engine's key.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.selfSubjectAccessReviews.create",
+      "scope": "project",
+      "reason": "Lets the preflight check ask the cluster what the person may do (kubectl auth can-i).",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.serviceAccounts.create",
+      "scope": "project",
+      "reason": "Lets the install, in the cluster, create the service accounts that Flux and the chart need.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "container.services.create",
+      "scope": "project",
+      "reason": "Lets the install, in the cluster, create the services that Flux and the chart need.",
+      "granted_by": [
+        "roles/container.admin"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam.serviceAccounts.actAs",
+      "scope": "project",
+      "reason": "Attaches the node service account to the cluster and node pools. Google refuses the cluster without it.",
+      "granted_by": [
+        "roles/iam.serviceAccountUser"
+      ],
+      "resources": [
+        "google_container_cluster",
+        "google_container_node_pool"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam.serviceAccounts.create",
+      "scope": "project",
+      "reason": "Creates the service account the cluster nodes run as.",
+      "granted_by": [
+        "roles/iam.serviceAccountAdmin"
+      ],
+      "resources": [
+        "google_service_account"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam.serviceAccounts.delete",
+      "scope": "project",
+      "reason": "Deletes the node service account when the cluster is removed. Needed only to remove the cluster again.",
+      "granted_by": [
+        "roles/iam.serviceAccountAdmin"
+      ],
+      "resources": [
+        "google_service_account"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam.serviceAccounts.get",
+      "scope": "project",
+      "reason": "Reads the node service account while it is built and removed.",
+      "granted_by": [
+        "roles/iam.serviceAccountAdmin",
+        "roles/iam.serviceAccountUser"
+      ],
+      "resources": [
+        "google_service_account",
+        "google_project_iam_member"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam.serviceAccounts.list",
+      "scope": "project",
+      "reason": "Lists the project's service accounts to check that the node service account's name is free.",
+      "granted_by": [
+        "roles/iam.serviceAccountAdmin",
+        "roles/iam.serviceAccountUser"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "orgpolicy.policy.get",
+      "scope": "project",
+      "reason": "Used only by the access check: reads the effective organization policies on the project.",
+      "granted_by": [
+        "roles/orgpolicy.policyViewer"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "check"
+    },
+    {
+      "name": "resourcemanager.projects.get",
+      "scope": "project",
+      "reason": "Reads the project, which every create and the billing check start from.",
+      "granted_by": [
+        "roles/container.admin",
+        "roles/compute.networkAdmin",
+        "roles/iam.serviceAccountAdmin",
+        "roles/iam.serviceAccountUser",
+        "roles/resourcemanager.projectIamAdmin"
+      ],
+      "resources": [
+        "google_project_iam_member",
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "resourcemanager.projects.getIamPolicy",
+      "scope": "project",
+      "reason": "Reads the project's access policy before adding the node service account's roles.",
+      "granted_by": [
+        "roles/resourcemanager.projectIamAdmin"
+      ],
+      "resources": [
+        "google_project_iam_member"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "resourcemanager.projects.setIamPolicy",
+      "scope": "project",
+      "reason": "Adds the six project roles to the node service account, and removes them when the cluster is removed.",
+      "granted_by": [
+        "roles/resourcemanager.projectIamAdmin"
+      ],
+      "resources": [
+        "google_project_iam_member"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "serviceusage.operations.get",
+      "scope": "project",
+      "reason": "Waits for a Google API to finish turning on.",
+      "granted_by": [
+        "roles/serviceusage.serviceUsageAdmin"
+      ],
+      "resources": [
+        "google_project_service"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "serviceusage.services.enable",
+      "scope": "project",
+      "reason": "Turns on the Compute Engine, Kubernetes Engine, IAM, Resource Manager and Cloud Billing APIs, and the Cloud Quotas API for the access check.",
+      "granted_by": [
+        "roles/serviceusage.serviceUsageAdmin"
+      ],
+      "resources": [
+        "google_project_service",
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "serviceusage.services.get",
+      "scope": "project",
+      "reason": "Reads whether a Google API is on.",
+      "granted_by": [
+        "roles/compute.networkAdmin",
+        "roles/serviceusage.serviceUsageAdmin"
+      ],
+      "resources": [
+        "google_project_service"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "serviceusage.services.list",
+      "scope": "project",
+      "reason": "Lists the project's turned-on APIs; OpenTofu does this before it turns each one on.",
+      "granted_by": [
+        "roles/compute.networkAdmin",
+        "roles/serviceusage.serviceUsageAdmin"
+      ],
+      "resources": [
+        "google_project_service"
+      ],
+      "purpose": "install"
+    }
+  ],
+  "quotas": [
+    {
+      "metric": "NVIDIA_L4_GPUS",
+      "scope": "region",
+      "needed": 5,
+      "needed_at_maximum": 7,
+      "reason": "One L4 GPU for each GPU node: 4 nodes for the default model fleet, 6 at the pool's maximum, plus 1 spare node while GKE upgrades the pool. With gpu_node_spot=true the quota is PREEMPTIBLE_NVIDIA_L4_GPUS instead.",
+      "per_inference_replica": 1
+    },
+    {
+      "metric": "GPUS_ALL_REGIONS",
+      "scope": "project",
+      "needed": 5,
+      "needed_at_maximum": 7,
+      "reason": "The total of GPUs across all regions must also allow the same 4 to 6 GPU nodes plus 1 spare. Read it through the Cloud Quotas API.",
+      "per_inference_replica": 1
+    },
+    {
+      "metric": "CPUS",
+      "scope": "region",
+      "needed": 56,
+      "needed_at_maximum": 84,
+      "reason": "Each system node has 4 vCPUs (3 to 6 nodes) and each GPU node has 8 vCPUs (4 to 6 nodes), plus 1 spare node in each pool while GKE upgrades it.",
+      "per_inference_replica": 8
+    },
+    {
+      "metric": "CPUS_ALL_REGIONS",
+      "scope": "project",
+      "needed": 56,
+      "needed_at_maximum": 84,
+      "reason": "The total of vCPUs across all regions must allow the same nodes. Read it through the Cloud Quotas API.",
+      "per_inference_replica": 8
+    },
+    {
+      "metric": "SSD_TOTAL_GB",
+      "scope": "region",
+      "needed": 700,
+      "needed_at_maximum": 1050,
+      "reason": "Balanced persistent disks count as SSD: 50 GB for each system node and 100 GB for each GPU node, with the spare nodes included.",
+      "per_inference_replica": 100
+    },
+    {
+      "metric": "DISKS_TOTAL_GB",
+      "scope": "region",
+      "needed": 0,
+      "needed_at_maximum": 0,
+      "reason": "Observed usage was 0 in the test run: the nodes' balanced boot disks count against SSD_TOTAL_GB, not this quota. New projects start with 40960 GB, so it is checked but is not expected to block.",
+      "per_inference_replica": 0
+    },
+    {
+      "metric": "IN_USE_ADDRESSES",
+      "scope": "region",
+      "needed": 0,
+      "needed_at_maximum": 0,
+      "reason": "The nodes are private and use no external address. Cloud NAT's automatic address did not count against this quota in the test run.",
+      "per_inference_replica": 0
+    }
+  ],
+  "apis": [
+    {
+      "name": "cloudbilling.googleapis.com",
+      "reason": "Lets the install check that billing is linked to the project."
+    },
+    {
+      "name": "cloudquotas.googleapis.com",
+      "reason": "Lets the install read GPU and CPU quota values for all regions, which Compute Engine does not report."
+    },
+    {
+      "name": "cloudresourcemanager.googleapis.com",
+      "reason": "The recipe turns it on; the project and its access policy are read and changed through it."
+    },
+    {
+      "name": "compute.googleapis.com",
+      "reason": "Networks, node machines, GPUs and disks. Turned on early so the L4 zones and quotas can be read."
+    },
+    {
+      "name": "container.googleapis.com",
+      "reason": "Google Kubernetes Engine, which runs the cluster."
+    },
+    {
+      "name": "iam.googleapis.com",
+      "reason": "Creates the node service account and checks service account names."
+    }
+  ],
+  "organization_policies": [
+    {
+      "constraint": "gcp.resourceLocations",
+      "blocks_when": "the region or any GPU zone is not on the allowed list",
+      "reason": "Google refuses to create the network, cluster and node pools in a location the policy does not allow.",
+      "evaluation": "locations"
+    },
+    {
+      "constraint": "iam.allowedPolicyMemberDomains",
+      "blocks_when": "the project's own service accounts are not covered by the allowed domains",
+      "reason": "The recipe gives the node service account six roles on the project, and Google refuses a role for a member the policy does not allow.",
+      "evaluation": "member_domains"
+    },
+    {
+      "constraint": "iam.managed.allowedPolicyMembers",
+      "blocks_when": "enforced and the node service account is not an allowed member",
+      "reason": "The managed form of the same rule: the recipe gives the node service account six roles on the project.",
+      "evaluation": "allowed_members"
+    }
+  ]
+}

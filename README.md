@@ -39,11 +39,13 @@ If your organization already has an engine, its install is On-Prem, and the agen
 
 ## What you need
 
+Before it shows you the plan, the install checks, only reading, that your cloud accounts may create everything it creates: the roles, quotas, APIs, billing and organization policies it needs. When something is missing, it writes one access request for your IT team, `access-request.md` in the install folder, so you ask once instead of finding gaps one at a time. A Cloud install with Microsoft 365 creates nothing in a cloud account, so it skips this check.
+
 For a Cloud install with Google Workspace:
 
 - macOS, Linux, or Windows with WSL
 - An administrator account in your Polar Sky organization
-- `gcloud`, signed in to a Google Cloud project you can use
+- `gcloud`, signed in to a Google Cloud project you can use, and `jq` and `curl` for the access check
 - A Google Workspace super admin, for a few minutes, to add the delegation entry
 
 For a Cloud install with Microsoft 365:
@@ -57,7 +59,7 @@ For a Cloud install with Microsoft 365:
 
 For an On-Prem install, in addition to the Cloud list above for your provider (and with Microsoft 365 on GKE, `gcloud` too):
 
-- `kubectl`, Helm 3 or 4, and OpenSSL
+- `kubectl`, Helm 3 or 4, OpenSSL, and `jq` and `curl` for the access check
 - Terraform or OpenTofu 1.6 or later, for a new cluster
 - `aws` for EKS, or `az` for AKS
 
@@ -68,8 +70,8 @@ A Cloud install is much shorter. It has no cluster to build and no AI models to 
 An On-Prem install usually takes one to two hours, most of it waiting for the cluster and the AI models.
 
 1. The agent signs you in to Polar Sky and looks at your machine and your cloud. It only reads.
-2. It asks which deployment you want, then asks any open questions in one message.
-3. It shows you one final plan: what it found, what it will create, and how long each step takes. You check it and say yes, or change it.
+2. It asks which deployment you want, then asks any open questions in one message. Then it checks that your cloud accounts may create what the install needs. It asks you once before it turns on free Google Cloud APIs or registers free Azure resource providers that the check needs to read your quotas.
+3. It shows you one final plan. It opens with the result of the access check: you have every access the install needs, or your IT team needs to do one thing first, with the request to send them. Then what it found, what it will create, and how long each step takes. You check it and say yes, or change it.
 4. It works step by step. Before each step it shows you that step's plan, such as the cluster plan in an On-Prem install, and asks once. It shows every command it runs. It asks again before it deletes or replaces anything, before a cost the plan did not cover, before it grants admin consent, and before it uploads the cloud service account key or the Microsoft 365 certificate bundle.
 5. In an On-Prem install, slow steps run side by side: while the cluster builds, the agent creates the Google service accounts and prepares the request for your super admin, or with Microsoft 365 creates the app registrations and the consent request for your administrator.
 
@@ -140,7 +142,8 @@ Then run `/plugin`, open **Marketplaces**, select `polar-sky` and select **Enabl
 | --- | --- |
 | `skills/polar-sky-install/SKILL.md` | The skill: rules and the order of the phases |
 | `skills/polar-sky-install/references/` | One file for each phase |
-| `skills/polar-sky-install/scripts/` | Helper scripts: detection, value check, preflight checks, certificate check, and the Microsoft app registration's permission list and check |
+| `skills/polar-sky-install/scripts/` | Helper scripts: detection, value check, the cloud access check (`check-cloud-access.sh`, with its parts for each cloud and the request writer in `scripts/cloud-access/`), preflight checks, certificate check, and the Microsoft app registration's permission list and check |
+| `skills/polar-sky-install/access/` | The access lists the cloud access check reads: what an install needs on GKE, EKS, AKS, an existing Kubernetes cluster and the Google Cloud project of the service accounts, and the scoped AWS policy it offers IT |
 | `plugins/polar-sky-status/` | The Polar Sky status mod for Claude Code, listed in `.claude-plugin/marketplace.json` |
 | `plugins/polar-sky-access-reviews/` | Polar Sky's access review skills for Claude Code, the access review report and the audit trail, listed in `.claude-plugin/marketplace.json` |
 | `recipes/` | Polar Sky's OpenTofu/Terraform recipes for a new GKE, EKS or AKS cluster; the skill downloads the one for your platform |

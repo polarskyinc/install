@@ -50,11 +50,21 @@ If you are another agent and the network is blocked, tell the person what failed
 
 Later in the install, if a command fails the same way, or cannot write to `~/polar-sky-install`, `~/.kube` or the gcloud settings, stop and do the same. Never move the install folder somewhere else to get around it.
 
+## Send the skill's version
+
+Every `get_install_values` call in this install, here and in every later step, also passes `skill_version`: the whole number in this skill's `VERSION` file. Read it once (read only):
+
+```bash
+cat <skill folder>/VERSION
+```
+
+Pass it as a number, such as `2`, not as text. The answer then has `skill`. When `skill` has `message`, tell the person in one line that a newer Polar Sky install skill exists, give them its `update_command` to run in their own terminal, and say to start a new agent session after it, because this session keeps the copy it started with. If they choose to go on with this copy, go on. When `skill` has no `message`, say nothing about the skill's version, even when it says `outdated`.
+
 ## Look around
 
 Look around so the preview fits this organization. Everything here only reads. Do not tell the person about it again: the opening line already did.
 
-Call `get_install_values` with no `deployment_model`. It only reads. It answers for On-Prem, the default, and tells you whether the organization already has an engine, in `has_engine`, and whether a provider is connected: `google_workspace_connected`, and `microsoft365_connected` with the tenant in `microsoft365_tenant_id`. Write no value from this answer yet.
+Call `get_install_values` with no `deployment_model`, and with `skill_version`. It only reads. It answers for On-Prem, the default, and tells you whether the organization already has an engine, in `has_engine`, and whether a provider is connected: `google_workspace_connected`, and `microsoft365_connected` with the tenant in `microsoft365_tenant_id`. Write no value from this answer yet.
 
 Run the detection script with no argument. It only reads, and prints the tools and sign-ins on this machine, including the `az` account and tenant:
 
@@ -153,11 +163,11 @@ Show and run (it only creates an empty folder):
 umask 077 && mkdir -p ~/polar-sky-install && cd ~/polar-sky-install && git rev-parse --show-toplevel 2>/dev/null || echo "not in a Git repository"
 ```
 
-If the last line names a Git repository, stop: ask the person for another folder, outside any repository, and use it in place of `~/polar-sky-install` everywhere.
+If the last line names a Git repository, stop: ask the person for another folder, outside any repository, and use it in place of `~/polar-sky-install` everywhere. When you write its `values.env` below, add `export POLAR_SKY_INSTALL_FOLDER='<that folder>'` to it, so the cloud access check writes its request there.
 
 ## Get the install values
 
-Call `get_install_values` with `deployment_model` set to the model the person chose: `cloud` or `on_prem`. For Microsoft 365, also pass `provider` `microsoft365`. Write each value from that answer into `~/polar-sky-install/values.env`, one `export NAME='value'` line each, with the names below. Copy every value exactly as the tool gave it. Do not write `has_engine`, `scopes` or the request ID, and do not write `refused`. The `scopes` list explains each delegation scope for the person; do not write it to the file. Do not write `okta_connected`, `okta_org_url`, `provisioning_mode`, `managed_group_materialization` or `managed_group_prefix` either: they tell you whether Okta is connected and how groups are set up, for the questions and phase 8. A `provisioning_mode` of `okta` without Okta connected is the normal default, not a problem: see the Okta question in [Look up what the model needs](discover.md). Do not write `slack_connected` or `slack_workspace_name`: they tell you whether Slack is connected, for the questions and the [Slack step](slack.md). Do not write `google_workspace_connected`, `microsoft365_connected`, `microsoft365_tenant_id`, `microsoft365_client_id`, `microsoft365_reading` or `microsoft365_credential` either: they say which provider is connected and how reading goes, for the preview, the questions and the connection step. Write `microsoft365_permissions` not to `values.env` but, exactly as given, as one JSON array, to the public file `~/polar-sky-install/microsoft-permissions.json` with your file tool: the app registration step reads its permissions from there. If the answer has any other value not in this table, add it as `POLAR_SKY_` plus its field name in capitals with `_` between words. Leave out every value that is empty or null.
+Call `get_install_values` with `deployment_model` set to the model the person chose: `cloud` or `on_prem`, and with `skill_version`. For Microsoft 365, also pass `provider` `microsoft365`. Write each value from that answer into `~/polar-sky-install/values.env`, one `export NAME='value'` line each, with the names below. Copy every value exactly as the tool gave it. Do not write `has_engine`, `scopes` or the request ID, and do not write `refused`. The `scopes` list explains each delegation scope for the person; do not write it to the file. Do not write `okta_connected`, `okta_org_url`, `provisioning_mode`, `managed_group_materialization` or `managed_group_prefix` either: they tell you whether Okta is connected and how groups are set up, for the questions and phase 8. A `provisioning_mode` of `okta` without Okta connected is the normal default, not a problem: see the Okta question in [Look up what the model needs](discover.md). Do not write `slack_connected` or `slack_workspace_name`: they tell you whether Slack is connected, for the questions and the [Slack step](slack.md). Do not write `google_workspace_connected`, `microsoft365_connected`, `microsoft365_tenant_id`, `microsoft365_client_id`, `microsoft365_reading` or `microsoft365_credential` either: they say which provider is connected and how reading goes, for the preview, the questions and the connection step. Do not write `skill` either: it says whether a newer copy of this skill exists, as [Send the skill's version](#send-the-skills-version) says. Write `microsoft365_permissions` not to `values.env` but, exactly as given, as one JSON array, to the public file `~/polar-sky-install/microsoft-permissions.json` with your file tool: the app registration step reads its permissions from there. If the answer has any other value not in this table, add it as `POLAR_SKY_` plus its field name in capitals with `_` between words. Leave out every value that is empty or null.
 
 | Name | Value from `get_install_values` | Models |
 | --- | --- | --- |

@@ -1,0 +1,1234 @@
+{
+  "platform": "eks",
+  "identity": "The AWS principal (an IAM user or an assumed role) that runs the install, in the AWS account and region the cluster is built in",
+  "roles": [
+    {
+      "name": "arn:aws:iam::aws:policy/PowerUserAccess",
+      "scope": "account",
+      "reason": "Lets the person create and delete the network, servers, file storage and EKS cluster the install builds (everything except IAM)",
+      "purpose": "install"
+    },
+    {
+      "name": "arn:aws:iam::aws:policy/IAMFullAccess",
+      "scope": "account",
+      "reason": "Lets the person create and delete the IAM roles, policy and identity provider the cluster needs, and pass the roles to EKS (PowerUserAccess does not include IAM)",
+      "purpose": "install"
+    }
+  ],
+  "permissions": [
+    {
+      "name": "ec2:AllocateAddress",
+      "scope": "account",
+      "reason": "Reserve the fixed public address the cluster's network gateway uses to reach the internet",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eip"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:AssociateRouteTable",
+      "scope": "account",
+      "reason": "Connect the route tables to the cluster's subnets",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_route_table_association"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:AttachInternetGateway",
+      "scope": "account",
+      "reason": "Connect the internet gateway to the cluster's private network",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_internet_gateway"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:AuthorizeSecurityGroupIngress",
+      "scope": "account",
+      "reason": "Let the cluster's servers reach the model file storage over the network",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_security_group"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:CreateInternetGateway",
+      "scope": "account",
+      "reason": "Create the internet gateway for the cluster's private network",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_internet_gateway"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:CreateLaunchTemplate",
+      "scope": "account",
+      "reason": "Create the server templates that set the disk size of the cluster's servers",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_launch_template"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:CreateNatGateway",
+      "scope": "account",
+      "reason": "Create the gateway that lets private servers reach the internet",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_nat_gateway"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:CreateRoute",
+      "scope": "account",
+      "reason": "Add the internet routes to the route tables",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_route_table"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:CreateRouteTable",
+      "scope": "account",
+      "reason": "Create the route tables for the public and private subnets",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_route_table"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:CreateSecurityGroup",
+      "scope": "account",
+      "reason": "Create the firewall group for the model file storage",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_security_group"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:CreateSubnet",
+      "scope": "account",
+      "reason": "Create the public and private subnets of the cluster's network",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_subnet"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:CreateTags",
+      "scope": "account",
+      "reason": "Add the Polar Sky labels (tags) to the network, subnets, addresses and server templates it creates",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eip",
+        "aws_internet_gateway",
+        "aws_launch_template",
+        "aws_nat_gateway",
+        "aws_route_table",
+        "aws_security_group",
+        "aws_subnet",
+        "aws_vpc"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:CreateVpc",
+      "scope": "account",
+      "reason": "Create the private network (VPC) that holds the cluster",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_vpc"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DeleteInternetGateway",
+      "scope": "account",
+      "reason": "Remove the internet gateway when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_internet_gateway"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DeleteLaunchTemplate",
+      "scope": "account",
+      "reason": "Remove the server templates when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_launch_template"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DeleteNatGateway",
+      "scope": "account",
+      "reason": "Remove the NAT gateway when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_nat_gateway"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DeleteRouteTable",
+      "scope": "account",
+      "reason": "Remove the route tables when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_route_table"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DeleteSecurityGroup",
+      "scope": "account",
+      "reason": "Remove the file storage firewall group when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_security_group"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DeleteSubnet",
+      "scope": "account",
+      "reason": "Remove the subnets when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_subnet"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DeleteVpc",
+      "scope": "account",
+      "reason": "Remove the private network when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_vpc"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DescribeAddresses",
+      "scope": "account",
+      "reason": "Read the reserved public address after creating it",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eip"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DescribeAddressesAttribute",
+      "scope": "account",
+      "reason": "Read the reserved public address settings",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eip"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DescribeAvailabilityZones",
+      "scope": "account",
+      "reason": "Pick the two availability zones the subnets go in",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_subnet"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DescribeInstanceTypeOfferings",
+      "scope": "account",
+      "reason": "Check, before the install starts, that the GPU server type is offered in the chosen region (used by the access check, not by the build)",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "check"
+    },
+    {
+      "name": "ec2:DescribeInternetGateways",
+      "scope": "account",
+      "reason": "Read the internet gateway after creating it",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_internet_gateway"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DescribeLaunchTemplateVersions",
+      "scope": "account",
+      "reason": "Read the server templates after creating them",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_launch_template"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DescribeLaunchTemplates",
+      "scope": "account",
+      "reason": "Read the server templates after creating them",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_launch_template"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DescribeNatGateways",
+      "scope": "account",
+      "reason": "Wait for the NAT gateway to be ready",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_nat_gateway"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DescribeNetworkAcls",
+      "scope": "account",
+      "reason": "Read the network's default access rules",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_vpc"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DescribeNetworkInterfaces",
+      "scope": "account",
+      "reason": "Check that no network interface still uses a subnet or firewall group before removing it",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_security_group",
+        "aws_subnet"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DescribeRouteTables",
+      "scope": "account",
+      "reason": "Read the route tables and their connections",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_route_table",
+        "aws_route_table_association"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DescribeSecurityGroups",
+      "scope": "account",
+      "reason": "Read the file storage firewall group",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_security_group"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DescribeSubnets",
+      "scope": "account",
+      "reason": "Read the subnets after creating them",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_subnet"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DescribeVpcAttribute",
+      "scope": "account",
+      "reason": "Read the network's DNS settings",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_vpc"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DescribeVpcs",
+      "scope": "account",
+      "reason": "Read the private network after creating it",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_vpc"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DetachInternetGateway",
+      "scope": "account",
+      "reason": "Disconnect the internet gateway when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_internet_gateway"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DisassociateAddress",
+      "scope": "account",
+      "reason": "Release the public address from the NAT gateway when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eip",
+        "aws_nat_gateway"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:DisassociateRouteTable",
+      "scope": "account",
+      "reason": "Disconnect the route tables when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_route_table_association"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:ModifySubnetAttribute",
+      "scope": "account",
+      "reason": "Give servers in the public subnets a public address",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_subnet"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:ModifyVpcAttribute",
+      "scope": "account",
+      "reason": "Turn on DNS names inside the private network",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_vpc"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:ReleaseAddress",
+      "scope": "account",
+      "reason": "Give the reserved public address back when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eip"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:RevokeSecurityGroupEgress",
+      "scope": "account",
+      "reason": "Replace the default outbound rule of the file storage firewall group",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_security_group"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "ec2:RunInstances",
+      "scope": "account",
+      "reason": "Lets the cluster service check, with your sign-in, that it may start servers from the templates (it is a check, no server is started by it)",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eks_node_group",
+        "aws_launch_template"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "eks:CreateAddon",
+      "scope": "account",
+      "reason": "Install the cluster's built-in add-ons (network, DNS, proxy and file storage driver)",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eks_addon"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "eks:CreateCluster",
+      "scope": "account",
+      "reason": "Create the Kubernetes cluster",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eks_cluster"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "eks:CreateNodegroup",
+      "scope": "account",
+      "reason": "Create the system and GPU server groups",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eks_node_group"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "eks:DeleteAddon",
+      "scope": "account",
+      "reason": "Remove the add-ons when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eks_addon"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "eks:DeleteCluster",
+      "scope": "account",
+      "reason": "Remove the cluster when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eks_cluster"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "eks:DeleteNodegroup",
+      "scope": "account",
+      "reason": "Remove the server groups when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eks_node_group"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "eks:DescribeAddon",
+      "scope": "account",
+      "reason": "Wait for each add-on to be ready",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eks_addon"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "eks:DescribeCluster",
+      "scope": "account",
+      "reason": "Read the cluster's address and certificate, and write the kubectl sign-in file (aws eks update-kubeconfig)",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eks_cluster",
+        "helm_release",
+        "install",
+        "kubernetes_storage_class"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "eks:DescribeNodegroup",
+      "scope": "account",
+      "reason": "Wait for each server group to be ready, and read the GPU group's size during the install",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eks_node_group",
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "eks:ListClusters",
+      "scope": "account",
+      "reason": "Check whether a cluster already exists in the region before the install starts",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "eks:TagResource",
+      "scope": "account",
+      "reason": "Add the Polar Sky labels (tags) to the cluster, server groups and add-ons",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_eks_addon",
+        "aws_eks_cluster",
+        "aws_eks_node_group"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "elasticfilesystem:CreateFileSystem",
+      "scope": "account",
+      "reason": "Create the file storage that holds the model files",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_efs_file_system"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "elasticfilesystem:CreateMountTarget",
+      "scope": "account",
+      "reason": "Connect the file storage to each private subnet",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_efs_mount_target"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "elasticfilesystem:DeleteFileSystem",
+      "scope": "account",
+      "reason": "Remove the file storage when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_efs_file_system"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "elasticfilesystem:DeleteMountTarget",
+      "scope": "account",
+      "reason": "Remove the file storage connections when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_efs_mount_target"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "elasticfilesystem:DescribeFileSystems",
+      "scope": "account",
+      "reason": "Read the file storage after creating it",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_efs_file_system",
+        "aws_efs_mount_target"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "elasticfilesystem:DescribeLifecycleConfiguration",
+      "scope": "account",
+      "reason": "Read the file storage's lifecycle settings",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_efs_file_system"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "elasticfilesystem:DescribeMountTargetSecurityGroups",
+      "scope": "account",
+      "reason": "Read which firewall group guards each file storage connection",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_efs_mount_target"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "elasticfilesystem:DescribeMountTargets",
+      "scope": "account",
+      "reason": "Wait for the file storage connections to be ready",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_efs_mount_target"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "elasticfilesystem:TagResource",
+      "scope": "account",
+      "reason": "Add the Polar Sky labels (tags) to the file storage",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "aws_efs_file_system"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:AttachRolePolicy",
+      "scope": "account",
+      "reason": "Attach the AWS managed policies to the cluster, server, file storage driver and autoscaler roles",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_role_policy_attachment"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:CreateOpenIDConnectProvider",
+      "scope": "account",
+      "reason": "Create the identity provider that lets cluster add-ons use IAM roles",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_openid_connect_provider"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:CreatePolicy",
+      "scope": "account",
+      "reason": "Create the policy that lets the cluster autoscaler resize the server groups",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_policy"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:CreateRole",
+      "scope": "account",
+      "reason": "Create the four roles the cluster, its servers, the file storage driver and the autoscaler use (names start with eks-polar-sky-)",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_role"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:CreateServiceLinkedRole",
+      "scope": "account",
+      "reason": "Create the AWS-managed roles EKS, its server groups, auto scaling and file storage need in an account that does not have them yet",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess",
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_efs_file_system",
+        "aws_eks_cluster",
+        "aws_eks_node_group",
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:DeleteOpenIDConnectProvider",
+      "scope": "account",
+      "reason": "Remove the identity provider when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_openid_connect_provider"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:DeletePolicy",
+      "scope": "account",
+      "reason": "Remove the autoscaler policy when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_policy"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:DeleteRole",
+      "scope": "account",
+      "reason": "Remove the four roles when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_role"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:DetachRolePolicy",
+      "scope": "account",
+      "reason": "Detach the policies from the roles when the install is taken down",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_role_policy_attachment"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:GetOpenIDConnectProvider",
+      "scope": "account",
+      "reason": "Read the identity provider after creating it",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_openid_connect_provider"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:GetPolicy",
+      "scope": "account",
+      "reason": "Read the autoscaler policy after creating it",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_policy"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:GetPolicyVersion",
+      "scope": "account",
+      "reason": "Read the autoscaler policy's content",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_policy"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:GetRole",
+      "scope": "account",
+      "reason": "Read the roles the install creates, and let EKS confirm the AWS-managed server group role exists",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_eks_node_group",
+        "aws_iam_role"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:ListAttachedRolePolicies",
+      "scope": "account",
+      "reason": "Read which policies are attached to the roles",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_role",
+        "aws_iam_role_policy_attachment"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:ListInstanceProfilesForRole",
+      "scope": "account",
+      "reason": "Check the roles are not used by an instance profile before removing them",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_role"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:ListPolicies",
+      "scope": "account",
+      "reason": "Check that no policy named eks-polar-sky-... exists before the install starts",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:ListPolicyVersions",
+      "scope": "account",
+      "reason": "Read the autoscaler policy's versions",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_policy"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:ListRolePolicies",
+      "scope": "account",
+      "reason": "Read the roles' inline policies",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_role"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:ListRoles",
+      "scope": "account",
+      "reason": "Check that no role named eks-polar-sky-... exists before the install starts",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess",
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:PassRole",
+      "scope": "account",
+      "reason": "Let EKS use the cluster and server roles, and let the add-on use the file storage driver role",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_eks_addon",
+        "aws_eks_cluster",
+        "aws_eks_node_group"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:SimulatePrincipalPolicy",
+      "scope": "account",
+      "reason": "Lets the access check test your permissions before the install starts, without building anything (used by the access check, not by the build)",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "check"
+    },
+    {
+      "name": "iam:TagOpenIDConnectProvider",
+      "scope": "account",
+      "reason": "Add the Polar Sky labels (tags) to the identity provider",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_openid_connect_provider"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:TagPolicy",
+      "scope": "account",
+      "reason": "Add the Polar Sky labels (tags) to the autoscaler policy",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_policy"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "iam:TagRole",
+      "scope": "account",
+      "reason": "Add the Polar Sky labels (tags) to the four roles",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/IAMFullAccess"
+      ],
+      "resources": [
+        "aws_iam_role"
+      ],
+      "purpose": "install"
+    },
+    {
+      "name": "servicequotas:GetAWSDefaultServiceQuota",
+      "scope": "account",
+      "reason": "Read the AWS default account limits when no raised limit exists (used by the access check, not by the build)",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "check"
+    },
+    {
+      "name": "servicequotas:GetServiceQuota",
+      "scope": "account",
+      "reason": "Read the account's current limits for servers, addresses, networks and gateways before the install starts (used by the access check, not by the build)",
+      "granted_by": [
+        "arn:aws:iam::aws:policy/PowerUserAccess"
+      ],
+      "resources": [
+        "install"
+      ],
+      "purpose": "check"
+    }
+  ],
+  "quotas": [
+    {
+      "service": "ec2",
+      "code": "L-DB2E81BA",
+      "name": "Running On-Demand G and VT instances",
+      "unit": "vCPU",
+      "needed": 64,
+      "needed_at_maximum": 96,
+      "reason": "The GPU servers are g4dn.4xlarge (16 vCPU each). The group uses the prioritized on-demand strategy (seen in the Auto Scaling group request), so the first listed type, g4dn.4xlarge, is used while it has capacity. The install runs 4 of them (3 for the inference model, 1 for the embedding model), and the group can grow to 6. If AWS has no g4dn.4xlarge capacity the group falls back to g4dn.8xlarge (32 vCPU) or g4dn.12xlarge (48 vCPU), which needs more. The new account default is 0, so this almost always needs an increase request. The recipe default of spot servers uses a different limit (All G and VT Spot Instance Requests); the install asks for on-demand.",
+      "per_inference_replica": 16
+    },
+    {
+      "service": "ec2",
+      "code": "L-1216C47A",
+      "name": "Running On-Demand Standard (A, C, D, H, I, M, R, T, Z) instances",
+      "unit": "vCPU",
+      "needed": 12,
+      "needed_at_maximum": 24,
+      "reason": "The system servers are m5.xlarge (4 vCPU each): 3 always run, and the group can grow to 6. New accounts often start at 5 vCPU, which is too low.",
+      "per_inference_replica": 0
+    },
+    {
+      "service": "vpc",
+      "code": "L-F678F1CE",
+      "name": "VPCs per Region",
+      "unit": "count",
+      "needed": 1,
+      "needed_at_maximum": 1,
+      "reason": "The recipe creates one new private network (VPC). The account needs one free slot below its limit, counting the default VPC.",
+      "per_inference_replica": 0
+    },
+    {
+      "service": "ec2",
+      "code": "L-0263D0A3",
+      "name": "EC2-VPC Elastic IPs",
+      "unit": "count",
+      "needed": 1,
+      "needed_at_maximum": 1,
+      "reason": "One reserved public address for the NAT gateway. The account needs one free address below its limit.",
+      "per_inference_replica": 0
+    },
+    {
+      "service": "vpc",
+      "code": "L-FE5A380F",
+      "name": "NAT gateways per Availability Zone",
+      "unit": "count",
+      "needed": 1,
+      "needed_at_maximum": 1,
+      "reason": "One NAT gateway, in the first availability zone.",
+      "per_inference_replica": 0
+    },
+    {
+      "service": "vpc",
+      "code": "L-A4707A72",
+      "name": "Internet gateways per Region",
+      "unit": "count",
+      "needed": 1,
+      "needed_at_maximum": 1,
+      "reason": "One internet gateway for the new network. The account needs one free slot below its limit.",
+      "per_inference_replica": 0
+    },
+    {
+      "service": "eks",
+      "code": "L-1194D53C",
+      "name": "Clusters",
+      "unit": "count",
+      "needed": 1,
+      "needed_at_maximum": 1,
+      "reason": "One EKS cluster (eks-polar-sky). The account needs one free slot below its limit.",
+      "per_inference_replica": 0
+    },
+    {
+      "service": "eks",
+      "code": "L-6D54EA21",
+      "name": "Managed node groups per cluster",
+      "unit": "count",
+      "needed": 2,
+      "needed_at_maximum": 2,
+      "reason": "Two server groups, system and gpu.",
+      "per_inference_replica": 0
+    },
+    {
+      "service": "elasticfilesystem",
+      "code": "L-848C634D",
+      "name": "File systems per account",
+      "unit": "count",
+      "needed": 1,
+      "needed_at_maximum": 1,
+      "reason": "One file system for the model files. The account needs one free slot below its limit.",
+      "per_inference_replica": 0
+    }
+  ],
+  "service_linked_roles": [
+    {
+      "service": "eks.amazonaws.com",
+      "reason": "AWSServiceRoleForAmazonEKS: the AWS-managed role EKS uses to manage the cluster. AWS creates it for an account that has none; the person who creates the cluster then needs iam:CreateServiceLinkedRole."
+    },
+    {
+      "service": "eks-nodegroup.amazonaws.com",
+      "reason": "AWSServiceRoleForAmazonEKSNodegroup: the AWS-managed role EKS uses to run the server groups. EKS checks that it exists (iam:GetRole) and creates it when it does not."
+    },
+    {
+      "service": "autoscaling.amazonaws.com",
+      "reason": "AWSServiceRoleForAutoScaling: EKS server groups run on EC2 Auto Scaling, which uses this AWS-managed role."
+    },
+    {
+      "service": "elasticfilesystem.amazonaws.com",
+      "reason": "AWSServiceRoleForAmazonElasticFileSystem: the AWS-managed role the encrypted model file storage uses."
+    },
+    {
+      "service": "elasticloadbalancing.amazonaws.com",
+      "reason": "AWSServiceRoleForElasticLoadBalancing: used by load balancers. The recipe makes none, but a load balancer service made later in the cluster would need it."
+    },
+    {
+      "service": "spot.amazonaws.com",
+      "reason": "AWSServiceRoleForEC2Spot: needed only when the GPU servers are spot servers (the recipe default). The install asks for on-demand servers, so it is normally not needed."
+    }
+  ],
+  "policy_document": "eks-policy.json"
+}
