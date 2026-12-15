@@ -146,6 +146,7 @@ Then run `/plugin`, open **Marketplaces**, select `polar-sky` and select **Enabl
 | `skills/polar-sky-install/access/` | The access lists the cloud access check reads: what an install needs on GKE, EKS, AKS, an existing Kubernetes cluster and the Google Cloud project of the service accounts, and the scoped AWS policy it offers IT |
 | `plugins/polar-sky-status/` | The Polar Sky status mod for Claude Code, listed in `.claude-plugin/marketplace.json` |
 | `plugins/polar-sky-access-reviews/` | Polar Sky's access review skills for Claude Code, the access review report and the audit trail, listed in `.claude-plugin/marketplace.json` |
+| `plugins/polar-sky-alert-triage/` | Polar Sky's alert triage skill for Claude Code, for security agents that handle alerts about an account or its data, listed in `.claude-plugin/marketplace.json` |
 | `recipes/` | Polar Sky's OpenTofu/Terraform recipes for a new GKE, EKS or AKS cluster; the skill downloads the one for your platform |
 
 ## Changes

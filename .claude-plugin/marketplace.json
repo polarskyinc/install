@@ -14,6 +14,11 @@
       "name": "polar-sky-access-reviews",
       "source": "./plugins/polar-sky-access-reviews",
       "description": "Builds access review reports and audit trails for auditors from the controls data owners approved"
+    },
+    {
+      "name": "polar-sky-alert-triage",
+      "source": "./plugins/polar-sky-alert-triage",
+      "description": "Asks Polar Sky what is at stake for an alert about an account or its data"
     }
   ]
 }
