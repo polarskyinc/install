@@ -40,6 +40,11 @@ class SkillTest(unittest.TestCase):
         self.assertIn("Never present the facts as a verdict", self.text)
         self.assertIn("Never say Polar Sky triaged", self.text)
 
+    def test_the_skill_limits_only_polar_skys_tools(self) -> None:
+        self.assertIn("Of Polar Sky's tools, call only", self.text)
+        self.assertIn("Use your other tools", self.text)
+        self.assertNotIn("\n3. Only call", self.text)
+
     def test_the_alert_types_are_the_ones_the_server_takes(self) -> None:
         source = TOOLS_SOURCE.read_text(encoding="utf-8")
         listed = re.search(r"func alertTypes\(\) \[\]string \{\s*return \[\]string\{(.*?)\}", source, re.S)
