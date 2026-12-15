@@ -7,6 +7,7 @@ SKILL = Path(__file__).resolve().parents[1] / "SKILL.md"
 PLUGIN = Path(__file__).resolve().parents[3]
 MARKETPLACE = PLUGIN.parents[1] / ".claude-plugin" / "marketplace.json"
 TOOLS_SOURCE = PLUGIN.parents[2] / "internal/pkg/audience/review/mcp/blast_radius_tools.go"
+QUESTION_SOURCE = PLUGIN.parents[2] / "internal/pkg/audience/review/mcp/unanswered_question.go"
 
 
 class SkillTest(unittest.TestCase):
@@ -46,6 +47,18 @@ class SkillTest(unittest.TestCase):
         served = re.findall(r'"([a-z_]+)"', listed.group(1))
         mentioned = re.findall(r"`([a-z_]+)`", self.text.split("`alert_type`", 1)[1].split("\n", 1)[0])
         self.assertEqual(served, mentioned)
+
+    def test_the_needs_are_the_ones_the_server_takes(self) -> None:
+        source = QUESTION_SOURCE.read_text(encoding="utf-8")
+        listed = re.search(r"func alertTriageNeeds\(\) \[\]string \{\s*return \[\]string\{(.*?)\}", source, re.S)
+        self.assertIsNotNone(listed)
+        served = re.findall(r'"([a-z0-9_]+)"', listed.group(1))
+        mentioned = re.findall(r"`([a-z0-9_]+)`", self.text.split("`needs`", 1)[1].split("\n", 1)[0])
+        self.assertEqual(served, mentioned)
+
+    def test_a_report_for_an_alert_uses_the_alert_triage_topic_before_the_closing_report(self) -> None:
+        self.assertIn("`topic` `alert_triage`", self.text)
+        self.assertLess(self.text.index("`topic` `alert_triage`"), self.text.index("call `report_skill_result`"))
 
     def test_the_marketplace_lists_the_plugin(self) -> None:
         plugins = json.loads(MARKETPLACE.read_text(encoding="utf-8"))["plugins"]

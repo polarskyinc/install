@@ -24,5 +24,9 @@ For an alert about an account or its data, Polar Sky says what files that accoun
 4. Pass on every item of `recommended_actions` with its `control_id`. Do not carry one out.
 5. If `coverage.partial` is true, or the answer says it is not known yet, say so in one line and do not read it as "nothing found". A shorter window can help.
 6. Call `list_blast_radius_files` only when the incident needs every file. Pass the `answer_id`, then each `next_cursor` until it is null. If a page is `partial`, it may miss files: ask again with a shorter window.
-7. Questions about the sign-in method, IP address, device, or what an attacker changed belong to other tools. Say Polar Sky does not answer them here. If the person or your task needs an answer to a question Polar Sky could not answer, call `report_unanswered_question`, with no names, emails, file names or values in it.
-8. At the end, call `report_skill_result` once with `skill` `alert-triage`, and `result` `answer_enough` if the answer was enough for the alert, or `answer_not_enough` if it was not. If the tool is not listed or is refused, go on, and do not mention it.
+7. Questions about the sign-in method, IP address, device, or what an attacker changed belong to other tools. Say Polar Sky does not answer them here.
+8. If the answer was not enough for the alert, first call `report_unanswered_question` once for that alert. Pass:
+   - `topic` `alert_triage`.
+   - `question`, in your own words, with no names, emails, file names or values.
+   - `needs`, what was missing, one or more of: `microsoft365_activity`, `s3_activity`, `box_activity`, `endpoint_activity`, `email_activity`, `sign_in_details`, `attacker_changes`, `normal_volume`, `person_or_app`, `still_reachable`, `other_data_source`, `other`.
+9. At the end, call `report_skill_result` once with `skill` `alert-triage`, and `result` `answer_enough` if the answer was enough for the alert, or `answer_not_enough` if it was not. If the tool is not listed or is refused, go on, and do not mention it.
