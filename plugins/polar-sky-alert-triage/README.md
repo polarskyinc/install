@@ -8,6 +8,10 @@ A skill for security agents that handle alerts about an account or its data.
 
 The skill needs the Polar Sky Controls connector. A Polar Sky administrator, or a service account key of any role, can use it.
 
+## Served by the Polar Sky Controls connector
+
+The Polar Sky Controls connector now serves the `alert-triage` skill to Claude clients that load MCP skills, so a person with the connector needs no plugin. Keep only one copy: if you use the served skill, do not install this plugin. Unattended agents (`claude -p`, the Agent SDK and GitHub Actions) never load served skills, and neither do Codex, HIPAA or zero data retention organizations or organizations whose Owner has not turned on Skills over MCP, so they need the plugin.
+
 ## Install
 
 ```bash

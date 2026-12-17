@@ -130,6 +130,8 @@ claude plugin install polar-sky-access-reviews@polar-sky --scope user
 claude plugin install polar-sky-status@polar-sky --scope user
 ```
 
+The Polar Sky Controls connector also serves the alert triage skill to Claude clients that load MCP skills. Keep only one copy of it: skip `polar-sky-alert-triage` if you use the served skill. Unattended agents (`claude -p`, the Agent SDK and GitHub Actions) never load served skills, so they need the plugin.
+
 Then run `/plugin`, open **Marketplaces**, select `polar-sky` and select **Enable auto-update**. See [`plugins/polar-sky-status/README.md`](plugins/polar-sky-status/README.md) for what the status shows and the permission it needs in auto mode.
 
 ## What is in this repository
