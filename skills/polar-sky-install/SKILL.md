@@ -9,7 +9,7 @@ This skill installs Polar Sky for one customer organization. It works on the per
 
 The person chooses where the organization's files are, **Google Workspace** or **Microsoft 365**, and one of two deployment models, when the install begins. In **Cloud**, Google Workspace or Microsoft 365 connects to Polar Sky Cloud, and nothing runs in the customer's cloud. In **On-Prem**, an engine in the customer's own Kubernetes cluster reads file content as well, so the install also builds or uses that cluster and installs the engine. The choices are saved in `values.env` as `POLAR_SKY_PROVIDER` and `POLAR_SKY_DEPLOYMENT_MODEL`. Phases marked On-Prem only do not run in Cloud.
 
-The **Polar Sky Install** MCP server gives only what needs Polar Sky's servers. It serves more tools than this skill uses; the twenty-four it uses are:
+The **Polar Sky Install** MCP server gives only what needs Polar Sky's servers. It serves more tools than this skill uses; the main ones it uses are:
 
 | Tool | What it does |
 | --- | --- |
@@ -203,7 +203,7 @@ Offer this when the person asks to connect such a system, or when their organiza
 5. Ask the person, in a message of its own, whether to delete the secret file from their machine, as `finish_integration_connection` says.
 6. Call `check_integration_setup` with the `kind` and give the person the steps it reports as missing or unknown, as `list_integration_kinds` words them. The customer configures those steps in their own system.
 
-An organization has one human resources system connected at a time (Rippling or Personio) and one identity governance system connected at a time (Okta, ConductorOne or SailPoint, so a connected Okta counts). When another system of the same category is connected, `start_integration_connection` refuses and says to disconnect it first if the new one replaces it. `list_integration_kinds` lists Okta, but connect Okta with phase 8 ([Okta](references/okta.md)), which also creates the app in Okta: `start_integration_connection` for Okta returns the public key to register instead of an upload command, so steps 2, 3 and 5 below do not apply to it. `disconnect_integration` does not take Okta, so these tools cannot disconnect Okta: to replace Okta with another identity governance system, the person has to disconnect Okta outside this skill, which has no step for it. Connecting another Okta org through phase 8 replaces the connected one.
+An organization has one human resources system connected at a time (Rippling or Personio) and one identity governance system connected at a time (Okta, ConductorOne or SailPoint, so a connected Okta counts). When another system of the same category is connected, `start_integration_connection` refuses and says to disconnect it first if the new one replaces it. `list_integration_kinds` lists Okta, but connect Okta with phase 8 ([Okta](references/okta.md)), which also creates the app in Okta: `start_integration_connection` for Okta returns the public key to register instead of an upload command, so steps 2, 3 and 5 above do not apply to it. `disconnect_integration` does not take Okta, so these tools cannot disconnect Okta: to replace Okta with another identity governance system, the person has to disconnect Okta outside this skill, which has no step for it. Connecting another Okta org through phase 8 replaces the connected one.
 
 To disconnect, call `disconnect_integration` without `confirm`, show the person what it says would be deleted, and call it again with `confirm` true only after the person says yes. What it deletes cannot be recovered.
 
